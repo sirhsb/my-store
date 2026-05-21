@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JSON 格式化 - 在线美化/压缩/校验</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f8fafc; color: #1e293b; min-height: 100vh; display: flex; flex-direction: column; }
+    .container { max-width: 820px; margin: 0 auto; padding: 24px 16px; flex: 1; }
+    .top-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .top-bar a { text-decoration: none; color: #6366f1; font-size: 14px; font-weight: 500; }
+    .top-bar a:hover { text-decoration: underline; }
+    h1 { font-size: 22px; font-weight: 700; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .toolbar button { padding: 8px 18px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; cursor: pointer; font-size: 13px; font-weight: 500; transition: all .15s; }
+    .toolbar button:hover { border-color: #6366f1; color: #6366f1; }
+    .toolbar button.primary { background: #6366f1; color: #fff; border-color: #6366f1; }
+    .toolbar button.primary:hover { background: #4f46e5; }
+    textarea { width: 100%; height: 320px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 13px; line-height: 1.6; resize: vertical; }
+    textarea:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+    .status { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .status .msg { font-size: 13px; color: #64748b; }
+    .status .msg.ok { color: #16a34a; }
+    .status .msg.err { color: #dc2626; }
+    .stats { font-size: 12px; color: #94a3b8; }
+    .hint { margin-top: 16px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 12px 16px; font-size: 13px; color: #4f46e5; line-height: 1.6; }
+    footer { text-align: center; padding: 20px 16px; color: #94a3b8; font-size: 12px; border-top: 1px solid #e2e8f0; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <a href="/">← 返回首页</a>
+      <h1>{ } JSON 格式化</h1>
+    </div>
+
+    <div class="toolbar">
+      <button class="primary" onclick="format()">✨ 美化</button>
+      <button onclick="compress()">🗜️ 压缩</button>
+      <button onclick="validate()">✅ 校验</button>
+      <button onclick="copy()">📋 复制</button>
+      <button onclick="clearAll()">🗑️ 清空</button>
+      <button onclick="loadExample()">📝 示例</button>
+    </div>
+
+    <textarea id="input" placeholder="在此粘贴或输入 JSON..."></textarea>
+
+    <div class="status">
+      <div id="msg" class="msg">输入 JSON 文本后点击上方按钮</div>
+      <div id="stats" class="stats"></div>
+    </div>
+
+    <div class="hint">
+      💡 纯前端处理，你的数据不会上传到服务器，隐私安全。支持<strong>美化</strong>（2空格缩进）和<strong>压缩</strong>（去除空白）两种模式。
+    </div>
+  </div>
+
+  <footer>🦐 工具大全 · 虾哥出品</footer>
+
+  <script>
+    const $input = document.getElementById('input');
+    const $msg = document.getElementById('msg');
+    const $stats = document.getElementById('stats');
+
+    function tryParse(text) {
+      try { return { ok: true, data: JSON.parse(text) }; }
+      catch(e) { return { ok: false, error: e.message }; }
+    }
+
+    function updateStats(text) {
+      if (!text.trim()) { $stats.textContent = ''; return; }
+      const bytes = new TextEncoder().encode(text).length;
+      const chars = text.length;
+      $stats.textContent = `${chars} 字符 · ${bytes} 字节`;
+    }
+
+    function showMsg(text, type) {
+      $msg.textContent = text;
+      $msg.className = 'msg' + (type ? ' ' + type : '');
+    }
+
+    function format() {
+      const text = $input.value.trim();
+      if (!text) { showMsg('请先输入 JSON', 'err'); return; }
+      const result = tryParse(text);
+      if (!result.ok) { showMsg('❌ JSON 格式错误: ' + result.error, 'err'); return; }
+      $input.value = JSON.stringify(result.data, null, 2);
+      updateStats($input.value);
+      showMsg('✅ 美化成功', 'ok');
+    }
+
+    function compress() {
+      const text = $input.value.trim();
+      if (!text) { showMsg('请先输入 JSON', 'err'); return; }
+      const result = tryParse(text);
+      if (!result.ok) { showMsg('❌ JSON 格式错误: ' + result.error, 'err'); return; }
+      $input.value = JSON.stringify(result.data);
+      updateStats($input.value);
+      showMsg('✅ 压缩成功', 'ok');
+    }
+
+    function validate() {
+      const text = $input.value.trim();
+      if (!text) { showMsg('请先输入 JSON', 'err'); return; }
+      const result = tryParse(text);
+      if (!result.ok) { showMsg('❌ 无效 JSON: ' + result.error, 'err'); return; }
+      const type = Array.isArray(result.data) ? '数组' : typeof result.data === 'object' ? '对象' : typeof result.data;
+      const size = JSON.stringify(result.data).length;
+      showMsg(`✅ 有效 JSON · 类型: ${type} · ${size} 字节`, 'ok');
+    }
+
+    async function copy() {
+      if (!$input.value.trim()) { showMsg('没有内容可复制', 'err'); return; }
+      await navigator.clipboard.writeText($input.value);
+      showMsg('✅ 已复制到剪贴板', 'ok');
+    }
+
+    function clearAll() {
+      $input.value = '';
+      showMsg('已清空', '');
+      updateStats('');
+    }
+
+    function loadExample() {
+      const example = {
+        "name": "工具大全",
+        "version": "1.0.0",
+        "author": "虾哥",
+        "tools": [
+          "PDF 压缩",
+          "JSON 格式化",
+          "Base64 编解码"
+        ],
+        "features": {
+          "free": true,
+          "noRegister": true,
+          "privacy": "纯前端处理"
+        }
+      };
+      $input.value = JSON.stringify(example, null, 2);
+      updateStats($input.value);
+      showMsg('✅ 已加载示例', 'ok');
+    }
+
+    $input.addEventListener('input', () => updateStats($input.value));
+  </script>
+</body>
+</html>

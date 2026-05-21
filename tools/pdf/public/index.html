@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PDF 工具箱</title>
+  <title>PDF 工具箱 - 免费在线PDF处理，压缩/合并/拆分/水印/签名</title>
+  <meta name="description" content="免费在线 PDF 工具箱，支持压缩、合并、拆分、格式转换、加密解密、添加水印、电子签名。无需注册，文件不上传第三方，处理完成自动删除。">
+  <meta name="keywords" content="PDF压缩,PDF合并,PDF拆分,PDF转图片,图片转PDF,PDF水印,PDF签名,在线PDF工具,免费PDF处理">
   <style>
     :root {
       --primary: #6366f1;
@@ -29,7 +31,7 @@
       flex-direction: column;
     }
     .container {
-      max-width: 720px;
+      max-width: 820px;
       margin: 0 auto;
       padding: 32px 16px 40px;
       flex: 1;
@@ -38,6 +40,24 @@
     header .logo { font-size: 40px; margin-bottom: 4px; }
     header h1 { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #6366f1, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
     header .sub { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+
+    /* PDF工具分类标记 */
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 32px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title .badge {
+      font-size: 12px;
+      background: #e5e7eb;
+      color: #6b7280;
+      padding: 2px 10px;
+      border-radius: 8px;
+      font-weight: 500;
+    }
 
     .tool-grid {
       display: grid;
@@ -49,7 +69,7 @@
       header h1 { font-size: 24px; }
     }
     @media (min-width: 601px) {
-      .tool-grid { grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+      .tool-grid { grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; }
     }
 
     .tool-card {
@@ -81,6 +101,8 @@
     .tool-card .tc-badge.free { background: #dcfce7; color: #16a34a; }
     .tool-card .tc-badge.new { background: var(--primary-light); color: var(--primary); }
     .tool-card .tc-badge.soon { background: #f1f5f9; color: #94a3b8; }
+    .tool-card.future { opacity: .55; }
+    .tool-card.future:hover { opacity: .75; border-color: #d1d5db; transform: none; }
 
     .tagline {
       margin-top: 28px;
@@ -95,17 +117,20 @@
     }
     .tagline strong { color: var(--text); }
 
-    footer { text-align: center; padding: 20px 16px; color: var(--text-muted); font-size: 12px; }
+    footer { text-align: center; padding: 20px 16px; color: var(--text-muted); font-size: 12px; border-top: 1px solid var(--border); margin-top: 20px; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div class="logo">🛠️</div>
-      <h1>PDF 工具箱</h1>
-      <div class="sub">免费在线 PDF 处理 · 无需注册 · 文件不上传第三方</div>
+      <h1>工具大全</h1>
+      <div class="sub">免费在线工具 · 无需注册 · 即开即用 · 持续更新中</div>
     </header>
 
+    <div class="section-title">
+      📄 PDF 工具 <span class="badge">8 个 · 已上线</span>
+    </div>
     <div class="tool-grid">
       <a class="tool-card" href="/compress">
         <span class="tc-icon">📦</span>
@@ -131,11 +156,11 @@
       <a class="tool-card" href="/convert">
         <span class="tc-icon">🔄</span>
         <div class="tc-name">格式转换</div>
-        <div class="tc-desc">PDF 转图片 / 图片转 PDF</div>
+        <div class="tc-desc">JPG ↔ PDF 互转</div>
         <span class="tc-badge free">免费</span>
       </a>
 
-      <a class="tool-card" href="/convert">
+      <a class="tool-card" href="/toimage">
         <span class="tc-icon">🖼️</span>
         <div class="tc-name">PDF 转图片</div>
         <div class="tc-desc">提取每一页为高清图片</div>
@@ -164,15 +189,80 @@
       </a>
     </div>
 
-    <div class="tagline">
-      <strong>📌 关于 PDF 工具箱</strong><br>
-      · 所有处理在服务器完成，文件不会被第三方看到<br>
-      · 处理完成后 10 分钟自动删除，保障隐私安全<br>
-      · 小文件（≤50MB）完全免费，大文件仅收少量带宽费<br>
-      · 无需注册，打开即用
+    <div class="section-title">
+      🖼️ 图片工具 <span class="badge">即将上线</span>
+    </div>
+    <div class="tool-grid">
+      <div class="tool-card future"><span class="tc-icon">📐</span><div class="tc-name">图片压缩</div><div class="tc-desc">减小图片体积</div><span class="tc-badge soon">即将上线</span></div>
+      <div class="tool-card future"><span class="tc-icon">🔄</span><div class="tc-name">格式转换</div><div class="tc-desc">JPG/PNG/WebP 互转</div><span class="tc-badge soon">即将上线</span></div>
+      <div class="tool-card future"><span class="tc-icon">✂️</span><div class="tc-name">裁剪缩放</div><div class="tc-desc">调整图片尺寸</div><span class="tc-badge soon">规划中</span></div>
+      <div class="tool-card future"><span class="tc-icon">🎨</span><div class="tc-name">在线抠图</div><div class="tc-desc">移除图片背景</div><span class="tc-badge soon">规划中</span></div>
     </div>
 
-    <footer>🦐 PDF 工具箱 · 虾哥出品</footer>
+    <div class="section-title">
+      🔧 开发工具 <span class="badge">即将上线</span>
+    </div>
+    <div class="tool-grid">
+      <a class="tool-card" href="/jsonfmt">
+        <span class="tc-icon">{ }</span>
+        <div class="tc-name">JSON 格式化</div>
+        <div class="tc-desc">美化/压缩/校验 JSON</div>
+        <span class="tc-badge new">即将上线</span>
+      </a>
+      <a class="tool-card" href="/base64">
+        <span class="tc-icon">🔤</span>
+        <div class="tc-name">Base64 编解码</div>
+        <div class="tc-desc">字符串/文件互转</div>
+        <span class="tc-badge new">即将上线</span>
+      </a>
+      <a class="tool-card" href="/urlencode">
+        <span class="tc-icon">🌐</span>
+        <div class="tc-name">URL 编解码</div>
+        <div class="tc-desc">编码/解码网址</div>
+        <span class="tc-badge new">即将上线</span>
+      </a>
+      <div class="tool-card future"><span class="tc-icon">⌨️</span><div class="tc-name">正则测试</div><div class="tc-desc">在线正则表达式</div><span class="tc-badge soon">规划中</span></div>
+    </div>
+
+    <div class="section-title">
+      📐 实用工具 <span class="badge">已上线</span>
+    </div>
+    <div class="tool-grid">
+      <a class="tool-card" href="/shipping">
+        <span class="tc-icon">🚢</span>
+        <div class="tc-name">海运计价器</div>
+        <div class="tc-desc">计算体积/计费重量</div>
+        <span class="tc-badge free">免费</span>
+      </a>
+      <a class="tool-card" href="/retirement">
+        <span class="tc-icon">🧓</span>
+        <div class="tc-name">退休年龄计算</div>
+        <div class="tc-desc">延迟退休政策计算</div>
+        <span class="tc-badge free">免费</span>
+      </a>
+      <a class="tool-card" href="/mortgage">
+        <span class="tc-icon">🏠</span>
+        <div class="tc-name">房贷计算器</div>
+        <div class="tc-desc">等额本息/等额本金</div>
+        <span class="tc-badge free">免费</span>
+      </a>
+      <a class="tool-card" href="/tax">
+        <span class="tc-icon">💰</span>
+        <div class="tc-name">个税计算器</div>
+        <div class="tc-desc">工资个税/年终奖</div>
+        <span class="tc-badge free">免费</span>
+      </a>
+    </div>
+
+    <div class="tagline">
+      <strong>📌 关于本站</strong><br>
+      · 所有处理在服务器完成，文件不会被第三方看到<br>
+      · 处理完成后自动删除，保障隐私安全<br>
+      · 无需注册，打开即用<br>
+      · 永久免费基础功能
+    </div>
   </div>
+
+  <footer>🦐 工具大全 · 虾哥出品</footer>
 </body>
 </html>

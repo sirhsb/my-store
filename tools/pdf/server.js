@@ -9,6 +9,9 @@ const { execFile, execSync } = require('child_process');
 const app = express();
 const PORT = process.env.PORT || 3456;
 
+// 站点域名（备案后替换）
+const SITE_DOMAIN = 'tools.example.com';
+
 // 确保上传和输出目录存在
 const uploadDir = path.join(__dirname, 'uploads');
 const outputDir = path.join(__dirname, 'outputs');
@@ -927,6 +930,34 @@ app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   console.error('[错误]', err.status, err.message);
   res.status(err.status || 500).json({ error: err.message || '服务器内部错误' });
+});
+
+// ============================================================
+// 纯前端工具页面路由
+// ============================================================
+const toolFiles = {
+  '/jsonfmt': 'jsonfmt.html',
+  '/base64': 'base64.html',
+  '/urlencode': 'urlencode.html'
+};
+Object.entries(toolFiles).forEach(([route, file]) => {
+  app.get(route, (req, res) => {
+    const filePath = path.join(publicRoot, file);
+    if (!fs.existsSync(filePath)) return res.redirect('/');
+    let html = fs.readFileSync(filePath, 'utf-8');
+    const meta = seoMeta[route] || seoMeta['/'];
+    const inject = ['',
+      '  <meta name="description" content="' + meta.desc + '" />',
+      '  <meta name="keywords" content="' + meta.keywords + '" />',
+      '  <meta name="robots" content="index,follow" />',
+      '  <link rel="canonical" href="https://' + SITE_DOMAIN + route + '" />',
+      '  <meta property="og:title" content="' + meta.title + '" />',
+      '  <meta property="og:description" content="' + meta.desc + '" />',
+      '  <meta property="og:type" content="website" />',
+    ].join('\n');
+    html = html.replace('</head>', inject + '\n</head>');
+    res.send(html);
+  });
 });
 
 app.use((req, res) => {
