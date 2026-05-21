@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>退休年龄 & 社保缴费计算器 - 工具大全</title>
+  <link rel="stylesheet" href="/styles/common.css">
+  <style>
+    .calc-form { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--text-muted); }
+    .form-group select, .form-group input {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; outline: none;
+      transition: border-color 0.15s; background: var(--card-bg);
+    }
+    .form-group select:focus, .form-group input:focus { border-color: var(--primary); }
+
+    .form-row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .form-row .fg { flex: 1; min-width: 150px; }
+
+    .form-hint { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .btn-row { margin-top: 14px; display: flex; gap: 10px; }
+    .btn-row button { padding: 12px 32px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+    .btn-calc { background: var(--primary); color: white; flex: 1; }
+    .btn-calc:hover { background: var(--primary-dark); }
+    .btn-reset { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border) !important; }
+    .btn-reset:hover { border-color: var(--text-muted); }
+
+    .result-box { margin-top: 16px; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; background: var(--card-bg); box-shadow: var(--shadow); display: none; }
+    .result-box.show { display: block; }
+    .result-box .r-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+    .result-box .r-row:last-child { border-bottom: none; }
+    .result-box .r-row .label { color: var(--text-muted); }
+    .result-box .r-row .value { font-weight: 600; }
+    .result-box .r-row.highlight { background: #fefce8; margin: 0 -16px; padding: 8px 16px; border-radius: 8px; }
+    .result-box .r-row.highlight .value { color: var(--primary); font-size: 16px; }
+    .result-box .r-row.highlight .label { color: var(--text); font-weight: 600; }
+    .result-box .r-row.warn { background: #fef2f2; margin: 0 -16px; padding: 8px 16px; border-radius: 8px; }
+    .result-box .r-row.warn .value { color: #dc2626; }
+
+    .alert { padding: 12px 16px; border-radius: 10px; font-size: 14px; margin-top: 10px; display: none; }
+    .alert.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; display: block; }
+
+    .timeline-wrap { margin-top: 12px; padding: 0; }
+    .tl-item { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+    .tl-item:last-child { border-bottom: none; }
+    .tl-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-top: 6px; flex-shrink: 0; }
+    .tl-dot.green { background: #22c55e; }
+    .tl-dot.red { background: #ef4444; }
+    .tl-content { flex: 1; }
+    .tl-content .tl-title { font-weight: 600; font-size: 14px; }
+    .tl-content .tl-desc { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="page-top">
+    <a href="/" class="back-link">← 返回首页</a>
+    <div class="page-title">
+      <span class="page-icon">👴</span>
+      <h1>退休年龄 & 社保计算器</h1>
+    </div>
+    <p class="page-desc">按最新延迟退休政策，计算退休时间、还需缴纳社保多少年</p>
+  </div>
+
+  <div class="calc-form">
+    <div class="form-row">
+      <div class="fg form-group">
+        <label>性别</label>
+        <select id="gender">
+          <option value="male">男</option>
+          <option value="female50" selected>女（工人，原50岁退休）</option>
+          <option value="female55">女（干部，原55岁退休）</option>
+        </select>
+      </div>
+      <div class="fg form-group">
+        <label>出生年份</label>
+        <select id="birthYear"></select>
+      </div>
+      <div class="fg form-group">
+        <label>出生月份</label>
+        <select id="birthMonth">
+          <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+          <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+          <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+          <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="fg form-group">
+        <label>已缴纳社保</label>
+        <input type="number" id="paidYears" value="10" min="0" max="40" step="0.5">
+        <div class="form-hint">已缴纳的社保年限（年）</div>
+      </div>
+      <div class="fg form-group">
+        <label>累计断缴月数</label>
+        <input type="number" id="breakMonths" value="0" min="0" max="999">
+        <div class="form-hint">中间断缴的总月数</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-calc" onclick="calc()">计算</button>
+      <button class="btn-reset" onclick="resetForm()">清空</button>
+    </div>
+  </div>
+
+  <div class="alert" id="alert"></div>
+
+  <div class="result-box" id="result">
+    <div class="r-row highlight">
+      <span class="label">🎂 退休时间</span>
+      <span class="value" id="rRetireDate">-</span>
+    </div>
+    <div class="r-row">
+      <span class="label">📅 退休年龄</span>
+      <span class="value" id="rRetireAge">-</span>
+    </div>
+    <div class="r-row">
+      <span class="label">⏳ 距退休还有</span>
+      <span class="value" id="rRemain">-</span>
+    </div>
+    <div class="r-row">
+      <span class="label">相比原退休年龄延迟</span>
+      <span class="value" id="rDelay">-</span>
+    </div>
+    <div class="r-row" style="border-top:1px solid var(--border);margin-top:6px;padding-top:10px;">
+      <span class="label">📊 社保缴费情况</span>
+      <span class="value" id="rSocialStatus" style="font-size:13px;color:var(--text-muted);">-</span>
+    </div>
+    <div class="r-row">
+      <span class="label">已缴社保</span>
+      <span class="value" id="rPaid">-</span>
+    </div>
+    <div class="r-row">
+      <span class="label">还需缴纳</span>
+      <span class="value" id="rNeedPay">-</span>
+    </div>
+    <div class="r-row">
+      <span class="label">最低缴费要求</span>
+      <span class="value" id="rMinReq">-</span>
+    </div>
+    <div class="r-row warn" id="warnRow" style="display:none;margin-top:6px;">
+      <span class="label" id="warnText">⚠️ 注意</span>
+      <span class="value" id="warnValue"></span>
+    </div>
+
+    <div class="timeline-wrap" id="timeline" style="display:none;border-top:1px solid var(--border);margin-top:10px;padding-top:10px;">
+      <div style="font-weight:600;font-size:14px;margin-bottom:8px;">📋 时间线</div>
+      <div id="tlItems"></div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;padding:16px;background:#f8fafc;border-radius:12px;font-size:13px;color:#94a3b8;line-height:1.6;">
+    <strong>💡 政策依据：</strong><br>
+    · 2025年1月1日起实施渐进式延迟退休<br>
+    · 男职工：原60岁→每4个月延1个月，最终到63岁<br>
+    · 女职工（工人）：原50岁→每2个月延1个月，最终到55岁<br>
+    · 女职工（干部）：原55岁→每4个月延1个月，最终到58岁<br>
+    · 社保最低缴费：2030年起从15年逐步提高到20年（每年提高6个月）<br>
+    · 断缴不影响缴费年限，但中断期间不累计
+  </div>
+</div>
+
+<script>
+(function(){
+  const sel = document.getElementById('birthYear');
+  const cur = new Date().getFullYear();
+  for (let y = cur - 60; y <= cur; y++) {
+    const opt = document.createElement('option');
+    opt.value = y;
+    opt.textContent = y + '年';
+    sel.appendChild(opt);
+  }
+  // 默认选中当前-30岁左右
+  sel.value = cur - 30;
+})();
+
+function $(id) { return document.getElementById(id); }
+
+/**
+ * 计算延迟退休年龄和退休时间
+ * 2025年1月1日起实施渐进式延迟退休
+ * 男：原60岁 → 每4个月延1个月 → 最终63岁（延36个月）
+ * 女工人：原50岁 → 每2个月延1个月 → 最终55岁（延60个月）
+ * 女干部：原55岁 → 每4个月延1个月 → 最终58岁（延36个月）
+ */
+function getRetireInfo(gender, birthYear, birthMonth) {
+  // 改革基准时间：2025年1月
+  const reformYear = 2025, reformMonth = 1;
+
+  // 原退休年龄（岁）
+  const origAge = gender === 'male' ? 60 : (gender === 'female50' ? 50 : 55);
+  // 最终延迟后的年龄
+  const finalAge = gender === 'male' ? 63 : (gender === 'female50' ? 55 : 58);
+  // 最大延迟月数
+  const maxDelay = (finalAge - origAge) * 12;
+  // 延迟节奏：每 N 个月延迟 1 个月
+  const step = gender === 'female50' ? 2 : 4;
+
+  // 原退休时间（年月）
+  let origRetireYear = birthYear + origAge;
+  let origRetireMonth = birthMonth;
+
+  // 如果原退休时间早于改革时间 → 不受影响
+  if (origRetireYear < reformYear || (origRetireYear === reformYear && origRetireMonth <= reformMonth)) {
+    return {
+      retireYear: origRetireYear,
+      retireMonth: origRetireMonth,
+      retireAge: origAge,
+      delayMonths: 0,
+      isAffected: false,
+    };
+  }
+
+  // 从改革开始到原退休时间的月数差
+  const monthsFromReform = (origRetireYear - reformYear) * 12 + (origRetireMonth - reformMonth);
+
+  // 实际延迟月数：按每 step 个月延迟 1 个月
+  let delayMonths = Math.floor(monthsFromReform / step);
+  if (delayMonths > maxDelay) delayMonths = maxDelay;
+
+  let retireYear = origRetireYear;
+  let retireMonth = origRetireMonth + delayMonths;
+  while (retireMonth > 12) {
+    retireMonth -= 12;
+    retireYear++;
+  }
+
+  // 退休年龄（精确到年）
+  const retireAge = origAge + delayMonths / 12;
+
+  return { retireYear, retireMonth, retireAge: Math.round(retireAge * 10) / 10, delayMonths, isAffected: true };
+}
+
+/**
+ * 社保最低缴费要求
+ * 2030年起从15年逐步提高到20年（每年提高6个月）
+ */
+function getMinYears(retireYear) {
+  const baseYear = 2030;
+  const baseYears = 15;
+  const maxYears = 20;
+  const increasePerYear = 0.5; // 每年提高6个月
+
+  if (retireYear <= 2029) return baseYears;
+  if (retireYear >= baseYear + (maxYears - baseYears) / increasePerYear) return maxYears;
+
+  const inc = (retireYear - baseYear + 1) * increasePerYear;
+  const min = baseYears + inc;
+  return Math.min(Math.max(min, baseYears), maxYears);
+}
+
+function calc() {
+  const gender = $('gender').value;
+  const birthYear = parseInt($('birthYear').value);
+  const birthMonth = parseInt($('birthMonth').value);
+  const paidYears = parseFloat($('paidYears').value);
+  const breakMonths = parseInt($('breakMonths').value);
+
+  if (!birthYear || !birthMonth) { showErr('请选择出生年月'); return; }
+  if (isNaN(paidYears) || paidYears < 0) { showErr('请输入已缴纳社保年数'); return; }
+  if (isNaN(breakMonths) || breakMonths < 0) { showErr('请输入断缴月数'); return; }
+
+  hideErr();
+
+  const now = new Date();
+  const nowYear = now.getFullYear();
+  const nowMonth = now.getMonth() + 1;
+  const nowDay = now.getDate();
+
+  // 退休信息
+  const ri = getRetireInfo(gender, birthYear, birthMonth);
+
+  // 距离退休的剩余时间
+  let remainMonths = (ri.retireYear - nowYear) * 12 + (ri.retireMonth - nowMonth);
+  if (remainMonths < 0) remainMonths = 0;
+  const remainYears = Math.floor(remainMonths / 12);
+  const remainExtra = remainMonths % 12;
+
+  // 原退休年龄文字
+  const origLabel = gender === 'male' ? '60岁' : (gender === 'female50' ? '50岁' : '55岁');
+  const genderLabel = gender === 'male' ? '男' : (gender === 'female50' ? '女（工人）' : '女（干部）');
+
+  // ======== 社保计算 ========
+  const minReq = getMinYears(ri.retireYear);
+  // 实际累计缴费年数 = 已缴年数 - 断缴月数
+  const paidEffective = Math.max(0, paidYears - breakMonths / 12);
+
+  // 从现在到退休还有多少年可用缴费
+  const canPayYears = remainMonths > 0 ? (remainMonths / 12) : 0;
+  // 退休时可达到的累计缴费年数 = 已有效缴费 + 剩余可缴年数
+  const totalAtRetire = paidEffective + canPayYears;
+
+  const needPay = Math.max(0, minReq - paidEffective);
+
+  // 显示结果
+  function m2y(m) { return m + '个月'; }
+  const genderDisplay = { male: '男', female50: '女（工人）', female55: '女（干部）' }[gender];
+
+  $('rRetireDate').textContent = ri.retireYear + '年' + ri.retireMonth + '月';
+  $('rRetireAge').textContent = ri.retireAge + '岁';
+  $('rRemain').textContent = remainYears + '年' + remainExtra + '个月';
+  $('rDelay').textContent = ri.isAffected ? '延迟了' + ri.delayMonths + '个月（原' + origLabel + '）' : '不受延迟退休影响';
+  $('rPaid').textContent = paidEffective.toFixed(1) + ' 年（含断缴扣除）';
+  $('rMinReq').textContent = minReq + ' 年（退休当年要求）';
+  $('rSocialStatus').textContent = (genderDisplay + ' | 出生' + birthYear + '年' + birthMonth + '月');
+
+  // 还需缴纳
+  if (needPay <= 0) {
+    $('rNeedPay').textContent = '已满足最低要求 ✅';
+  } else {
+    const canReach = totalAtRetire >= minReq;
+    if (canReach) {
+      $('rNeedPay').textContent = '至少 ' + needPay.toFixed(1) + ' 年（到退休时可达' + totalAtRetire.toFixed(1) + '年）✅';
+    } else {
+      $('rNeedPay').textContent = '需要 ' + needPay.toFixed(1) + ' 年（到退休时预计' + totalAtRetire.toFixed(1) + '年）⚠️';
+    }
+  }
+
+  // 警告
+  const warnRow = $('warnRow');
+  const warnText = $('warnText');
+  const warnValue = $('warnValue');
+  warnRow.style.display = 'none';
+
+  if (totalAtRetire < minReq) {
+    warnRow.style.display = 'flex';
+    const gap = (minReq - totalAtRetire).toFixed(1);
+    warnText.textContent = '⚠️ 缴费年限不足';
+    warnValue.textContent = '退休时将差 ' + gap + ' 年，可在退休前一次性补缴';
+  }
+
+  // 时间线
+  const tlItems = $('tlItems');
+  const timeline = $('timeline');
+  if (ri.retireYear > nowYear || (ri.retireYear === nowYear && ri.retireMonth >= nowMonth)) {
+    timeline.style.display = 'block';
+    tlItems.innerHTML = `
+      <div class="tl-item">
+        <div class="tl-dot green"></div>
+        <div class="tl-content">
+          <div class="tl-title">🟢 现在（${nowYear}年${nowMonth}月）</div>
+          <div class="tl-desc">已缴社保 ${paidEffective.toFixed(1)} 年，继续缴纳中</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-title">📅 退休时间（${ri.retireYear}年${ri.retireMonth}月）</div>
+          <div class="tl-desc">退休年龄 ${ri.retireAge} 岁，工作还剩下 ${remainYears}年${remainExtra}个月</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot green"></div>
+        <div class="tl-content">
+          <div class="tl-title">💰 社保要求（最低 ${minReq} 年）</div>
+          <div class="tl-desc">${totalAtRetire >= minReq ? '✅ 预计达 ' + totalAtRetire.toFixed(1) + ' 年，满足要求' : '⚠️ 预计达 ' + totalAtRetire.toFixed(1) + ' 年，还差 ' + (minReq - totalAtRetire).toFixed(1) + ' 年'}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  $('result').classList.add('show');
+}
+
+function resetForm() {
+  $('gender').value = 'female50';
+  $('birthMonth').value = '1';
+  $('paidYears').value = '10';
+  $('breakMonths').value = '0';
+  const cur = new Date().getFullYear();
+  $('birthYear').value = cur - 30;
+  $('result').classList.remove('show');
+  $('warnRow').style.display = 'none';
+  hideErr();
+}
+
+function showErr(msg) {
+  const el = $('alert');
+  el.textContent = msg;
+  el.className = 'alert error';
+  $('result').classList.remove('show');
+}
+
+function hideErr() {
+  $('alert').className = 'alert';
+}
+</script>
+</body>
+</html>

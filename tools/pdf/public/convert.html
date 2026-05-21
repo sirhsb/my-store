@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>格式转换 - PDF 工具箱</title>
+  <link rel="stylesheet" href="/styles/common.css">
+  <style>
+    .convert-tabs {
+      display: flex; gap: 8px; margin-bottom: 14px;
+    }
+    .convert-tabs .cv-tab {
+      flex: 1; padding: 10px; border: 2px solid var(--border); border-radius: 12px;
+      text-align: center; cursor: pointer; font-size: 14px; font-weight: 600;
+      transition: all 0.15s; background: var(--card-bg);
+    }
+    .convert-tabs .cv-tab.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+
+    .upload-area {
+      background: var(--card-bg);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow);
+    }
+    .upload-area.dragover { border-color: var(--primary); background: var(--primary-light); }
+    .upload-area .icon { font-size: 44px; margin-bottom: 6px; display: block; }
+    .upload-area .title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+    .upload-area .hint { color: var(--text-muted); font-size: 13px; }
+    .upload-area .upload-btn { display: inline-block; margin-top: 10px; padding: 10px 28px; background: var(--primary); color: white; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
+
+    .img-preview-list {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+    }
+    .img-preview-list .ip-item {
+      position: relative; width: 80px; height: 80px; border-radius: 12px;
+      overflow: hidden; border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .img-preview-list .ip-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .img-preview-list .ip-item .del-btn {
+      position: absolute; top: 2px; right: 2px; width: 20px; height: 20px;
+      background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 50%;
+      font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      line-height: 1;
+    }
+    .img-preview-list .ip-item .order {
+      position: absolute; bottom: 2px; left: 2px; background: rgba(0,0,0,0.6);
+      color: white; font-size: 10px; padding: 1px 6px; border-radius: 6px;
+    }
+
+    .page-selector { margin-top: 10px; }
+    .page-selector .ps-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .page-selector .ps-actions button {
+      padding: 5px 12px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--card-bg); font-size: 12px; cursor: pointer; transition: all 0.1s;
+    }
+    .page-selector .ps-actions button:hover { border-color: var(--primary); color: var(--primary); }
+    .page-selector .ps-grid {
+      display: flex; flex-wrap: wrap; gap: 4px; max-height: 200px; overflow-y: auto;
+    }
+    .page-selector .ps-grid button {
+      width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--card-bg); font-size: 13px; cursor: pointer; transition: all 0.1s;
+    }
+    .page-selector .ps-grid button.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    .page-selector .ps-grid button:hover { border-color: var(--primary); }
+    .ps-summary { margin-top: 8px; font-size: 13px; color: var(--text-muted); }
+    .ps-summary strong { color: var(--text); }
+
+    .settings-row {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+    }
+    .settings-row:last-child { margin-bottom: 0; }
+    .settings-row label { font-weight: 600; font-size: 14px; }
+    .settings-row select {
+      padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 14px; outline: none; background: var(--card-bg);
+    }
+    .settings-row select:focus { border-color: var(--primary); }
+
+    .multi-result {
+      margin-top: 16px;
+      display: flex; flex-direction: column; gap: 8px; max-height: 350px; overflow-y: auto;
+    }
+    .multi-result .mr-item {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow);
+    }
+    .multi-result .mr-item .mr-icon { font-size: 22px; }
+    .multi-result .mr-item .mr-label { flex: 1; font-size: 13px; font-weight: 600; }
+    .multi-result .mr-item .mr-dl {
+      background: var(--primary); color: white; border: none; border-radius: 8px;
+      padding: 6px 16px; font-size: 13px; cursor: pointer; text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="page-top">
+      <a href="/" class="back-link">← 返回首页</a>
+      <div class="page-title">
+        <span class="page-icon">🔄</span>
+        <h1>格式转换</h1>
+      </div>
+      <p class="page-desc">PDF 转图片 / 多图片转 PDF</p>
+    </div>
+
+    <div class="convert-tabs">
+      <div class="cv-tab" data-mode="pdf2img">📄 PDF → 图片</div>
+      <div class="cv-tab" data-mode="img2pdf">🖼️ 多图 → PDF</div>
+    </div>
+
+    <!-- PDF → 图片 面板 -->
+    <div id="pdfModePanel" style="display:none;">
+      <div class="upload-area" id="pdfUploadArea">
+        <span class="icon">📄</span>
+        <div class="title">选择 PDF 文件</div>
+        <div class="hint">选择 PDF 的指定页面转为高清图片</div>
+        <button class="upload-btn" id="pdfSelectBtn">选择文件</button>
+      </div>
+      <input type="file" id="pdfFileInput" accept=".pdf,application/pdf">
+
+      <div class="file-card" id="pdfFileCard" style="display:none;">
+        <span class="fi-icon">📄</span>
+        <div class="fi-detail">
+          <div class="name" id="pdfFileName">文件名.pdf</div>
+          <div class="size" id="pdfFileSize">大小: 0 MB</div>
+        </div>
+        <button class="change-btn" id="pdfChangeBtn">更换</button>
+      </div>
+
+      <div class="settings-card" id="settingsCard" style="display:none;">
+        <div class="settings-row">
+          <label>图片格式</label>
+          <select id="formatSelect">
+            <option value="jpg">JPG（体积小）</option>
+            <option value="png">PNG（无损）</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <label>分辨率 (DPI)</label>
+          <select id="dpiSelect">
+            <option value="72">72 DPI</option>
+            <option value="150" selected>150 DPI（推荐）</option>
+            <option value="300">300 DPI（高清）</option>
+            <option value="600">600 DPI（极高）</option>
+          </select>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+        <div class="settings-row"><label>选择页面</label></div>
+        <div class="page-selector">
+          <div class="ps-actions">
+            <button id="psAllBtn">全部</button>
+            <button id="psOddBtn">奇数页</button>
+            <button id="psEvenBtn">偶数页</button>
+            <button id="psClearBtn">清除</button>
+          </div>
+          <div class="ps-grid" id="psGrid"></div>
+          <div class="ps-summary">已选 <strong id="psCount">0</strong> 页</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图片 → PDF 面板 -->
+    <div id="imgModePanel" style="display:none;">
+      <div class="upload-area" id="imgUploadArea">
+        <span class="icon">🖼️</span>
+        <div class="title">选择多张图片</div>
+        <div class="hint">支持 JPG/PNG，按文件名排序合并为一份 PDF</div>
+        <button class="upload-btn" id="imgSelectBtn">选择图片</button>
+      </div>
+      <input type="file" id="imgFileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple>
+      <div class="img-preview-list" id="imgPreviewList"></div>
+    </div>
+
+    <button class="big-btn" id="actionBtn">🔄 开始转换</button>
+
+    <div class="progress-card" id="progressCard">
+      <div class="p-row"><span id="pLabel">正在处理...</span><span id="pPercent">0%</span></div>
+      <div class="progress-bar"><div class="fill" id="pFill"></div></div>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="r-icon">✅</div>
+      <div class="r-title">转换完成！</div>
+      <div class="r-stats">
+        <div class="s-item"><div class="num big green" id="rArrow">📄→🖼️</div><div class="label" id="rTypeLabel">PDF 转图片</div></div>
+      </div>
+      <div class="multi-result" id="multiResult" style="max-height:360px;overflow-y:auto;"></div>
+      <a class="d-btn" id="dBtn" href="#" style="display:none;">📥 下载文件</a><br>
+      <button class="again-btn" id="againBtn">🔄 转换其他文件</button>
+    </div>
+
+    <div class="error-card" id="errorCard">
+      <div class="e-title">❌ 出错了</div>
+      <div class="e-detail" id="eDetail">未知错误</div>
+      <button class="e-btn" id="eBtn">🔄 重新尝试</button>
+    </div>
+
+    <div class="tips">
+      <strong>💡 提示：</strong><br>
+      · PDF → 图片：选择 PDF，可选页码和格式，转为多张图片<br>
+      · 多图 → PDF：选择多张图片，合并为一个 PDF 文件<br>
+      · 免费使用，单文件最大 200MB
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const $ = id => document.getElementById(id);
+      const tabs = document.querySelectorAll('.cv-tab');
+      const pdfModePanel = $('pdfModePanel'), imgModePanel = $('imgModePanel');
+      const pdfUploadArea = $('pdfUploadArea'), pdfFileInput = $('pdfFileInput'), pdfSelectBtn = $('pdfSelectBtn');
+      const pdfFileCard = $('pdfFileCard'), pdfFileName = $('pdfFileName'), pdfFileSize = $('pdfFileSize'), pdfChangeBtn = $('pdfChangeBtn');
+      const imgUploadArea = $('imgUploadArea'), imgFileInput = $('imgFileInput'), imgSelectBtn = $('imgSelectBtn');
+      const imgPreviewList = $('imgPreviewList');
+      const actionBtn = $('actionBtn');
+      const progressCard = $('progressCard'), pLabel = $('pLabel'), pPercent = $('pPercent'), pFill = $('pFill');
+      const resultCard = $('resultCard'), rArrow = $('rArrow'), rTypeLabel = $('rTypeLabel'), dBtn = $('dBtn'), againBtn = $('againBtn'), multiResult = $('multiResult');
+      const errorCard = $('errorCard'), eDetail = $('eDetail'), eBtn = $('eBtn');
+      const settingsCard = $('settingsCard'), formatSelect = $('formatSelect'), dpiSelect = $('dpiSelect');
+      const psGrid = $('psGrid'), psCount = $('psCount');
+      const psAllBtn = $('psAllBtn'), psOddBtn = $('psEvenBtn'), psEvenBtn = $('psOddBtn'), psClearBtn = $('psClearBtn');
+
+      let mode = 'pdf2img';
+      let pdfFile = null;
+      let imgFiles = [];
+      let totalPages = 0;
+      let selectedPages = new Set();
+
+      function fmtSize(bytes) {
+        if (bytes < 1024) return bytes+'B';
+        if (bytes < 1048576) return (bytes/1024).toFixed(1)+'KB';
+        return (bytes/1048576).toFixed(2)+'MB';
+      }
+
+      // ===== 页面选择器 =====
+      function renderPageSelector() {
+        if (totalPages === 0) { psGrid.innerHTML = ''; psCount.textContent = '0'; return; }
+        let html = '';
+        for (let i = 1; i <= totalPages; i++) {
+          const sel = selectedPages.has(i) ? 'selected' : '';
+          html += `<button class="${sel}" data-page="${i}">${i}</button>`;
+        }
+        psGrid.innerHTML = html;
+        psCount.textContent = selectedPages.size;
+        psGrid.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = parseInt(btn.dataset.page);
+            if (selectedPages.has(p)) selectedPages.delete(p);
+            else selectedPages.add(p);
+            renderPageSelector();
+          });
+        });
+      }
+
+      function showManualPageInput() {
+        psGrid.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:8px 0;">输入 PDF 总页数后确认：</div>' +
+          '<div><input type="number" id="manualPageInput" min="1" max="500" value="10" style="width:80px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;"> ' +
+          '<button id="setPageBtn" style="padding:6px 16px;border:1px solid var(--primary);border-radius:8px;background:var(--primary);color:white;font-size:13px;cursor:pointer;">确认</button></div>';
+        psCount.textContent = '0';
+        setTimeout(() => {
+          const setBtn = document.getElementById('setPageBtn');
+          const input = document.getElementById('manualPageInput');
+          if (setBtn && input) {
+            setBtn.addEventListener('click', () => {
+              const n = parseInt(input.value);
+              if (n > 0 && n <= 500) {
+                totalPages = n;
+                selectedPages = new Set(Array.from({length: n}, (_, i) => i + 1));
+                renderPageSelector();
+              }
+            });
+            input.addEventListener('keydown', e => { if (e.key === 'Enter') setBtn.click(); });
+          }
+        }, 50);
+      }
+
+      // ===== 上传区域 (PDF) =====
+      function pickPdfFile(file) {
+        if (!file) return;
+        if (file.type !== 'application/pdf') { showError('请选择 PDF 文件'); return; }
+        if (file.size > 200*1024*1024) { showError('文件不能超过 200MB'); return; }
+        pdfFile = file;
+        pdfFileName.textContent = file.name;
+        pdfFileSize.textContent = '大小: '+fmtSize(file.size);
+        pdfFileCard.style.display = 'flex';
+        settingsCard.style.display = 'block';
+        totalPages = 0;
+        selectedPages = new Set();
+        showManualPageInput();
+        resultCard.classList.remove('show');
+        errorCard.classList.remove('show');
+        progressCard.classList.remove('show');
+        updateActionBtn();
+      }
+
+      pdfUploadArea.addEventListener('click', () => pdfFileInput.click());
+      pdfSelectBtn.addEventListener('click', e => { e.stopPropagation(); pdfFileInput.click(); });
+      pdfChangeBtn.addEventListener('click', () => pdfFileInput.click());
+      pdfUploadArea.addEventListener('dragover', e => { e.preventDefault(); pdfUploadArea.classList.add('dragover'); });
+      pdfUploadArea.addEventListener('dragleave', () => pdfUploadArea.classList.remove('dragover'));
+      pdfUploadArea.addEventListener('drop', e => { e.preventDefault(); pdfUploadArea.classList.remove('dragover'); if (e.dataTransfer.files.length) pickPdfFile(e.dataTransfer.files[0]); });
+      pdfFileInput.addEventListener('change', () => { if (pdfFileInput.files.length) pickPdfFile(pdfFileInput.files[0]); });
+
+      // ===== 上传区域 (图片) =====
+      function addImgFiles(files) {
+        for (const f of files) {
+          if (!f.type.startsWith('image/')) { showError(`"${f.name}" 不是图片`); continue; }
+          if (f.size > 200*1024*1024) { showError(`"${f.name}" 超过 200MB`); continue; }
+          if (imgFiles.length >= 50) { showError('最多 50 张图片'); break; }
+          if (imgFiles.some(ex => ex.name === f.name && ex.size === f.size)) continue;
+          imgFiles.push(f);
+        }
+        renderImgPreview();
+        updateActionBtn();
+        resultCard.classList.remove('show');
+        errorCard.classList.remove('show');
+        progressCard.classList.remove('show');
+      }
+
+      function renderImgPreview() {
+        if (imgFiles.length === 0) { imgPreviewList.innerHTML = ''; return; }
+        let html = '';
+        const sorted = [...imgFiles].sort((a,b) => a.name.localeCompare(b.name));
+        sorted.forEach((f, i) => {
+          const url = URL.createObjectURL(f);
+          html += `<div class="ip-item" data-name="${f.name}">
+            <img src="${url}" alt="${f.name}">
+            <span class="order">#${i+1}</span>
+            <button class="del-btn" data-name="${f.name}">✕</button>
+          </div>`;
+        });
+        imgPreviewList.innerHTML = html;
+        imgPreviewList.querySelectorAll('.del-btn').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const name = btn.dataset.name;
+            imgFiles = imgFiles.filter(f => f.name !== name);
+            renderImgPreview();
+            updateActionBtn();
+          });
+        });
+      }
+
+      imgUploadArea.addEventListener('click', () => imgFileInput.click());
+      imgSelectBtn.addEventListener('click', e => { e.stopPropagation(); imgFileInput.click(); });
+      imgUploadArea.addEventListener('dragover', e => { e.preventDefault(); imgUploadArea.classList.add('dragover'); });
+      imgUploadArea.addEventListener('dragleave', () => imgUploadArea.classList.remove('dragover'));
+      imgUploadArea.addEventListener('drop', e => { e.preventDefault(); imgUploadArea.classList.remove('dragover'); if (e.dataTransfer.files.length) addImgFiles(e.dataTransfer.files); });
+      imgFileInput.addEventListener('change', () => { if (imgFileInput.files.length) { addImgFiles(imgFileInput.files); imgFileInput.value = ''; } });
+
+      // ===== 标签切换 =====
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          mode = tab.dataset.mode;
+          pdfModePanel.style.display = mode === 'pdf2img' ? 'block' : 'none';
+          imgModePanel.style.display = mode === 'img2pdf' ? 'block' : 'none';
+          pdfFile = null; imgFiles = []; totalPages = 0; selectedPages = new Set();
+          pdfFileCard.style.display = 'none';
+          settingsCard.style.display = 'none';
+          imgPreviewList.innerHTML = '';
+          actionBtn.classList.remove('show');
+          resultCard.classList.remove('show');
+          errorCard.classList.remove('show');
+          progressCard.classList.remove('show');
+        });
+      });
+      // 默认选中 PDF→图片
+      document.querySelector('.cv-tab[data-mode="pdf2img"]').click();
+
+      // ===== 页面选择器快捷按钮 =====
+      psAllBtn.addEventListener('click', () => {
+        if (totalPages === 0) return;
+        selectedPages = new Set(Array.from({length: totalPages}, (_, i) => i + 1));
+        renderPageSelector();
+      });
+      psEvenBtn.addEventListener('click', () => {
+        if (totalPages === 0) return;
+        selectedPages = new Set();
+        for (let i = 1; i <= totalPages; i += 2) selectedPages.add(i);
+        renderPageSelector();
+      });
+      psOddBtn.addEventListener('click', () => {
+        if (totalPages === 0) return;
+        selectedPages = new Set();
+        for (let i = 2; i <= totalPages; i += 2) selectedPages.add(i);
+        renderPageSelector();
+      });
+      psClearBtn.addEventListener('click', () => {
+        selectedPages = new Set();
+        renderPageSelector();
+      });
+
+      function updateActionBtn() {
+        if (mode === 'pdf2img') {
+          if (pdfFile && selectedPages.size > 0) {
+            actionBtn.classList.add('show');
+            actionBtn.textContent = `🔄 转为 ${selectedPages.size} 张图片`;
+          } else if (pdfFile) {
+            actionBtn.classList.add('show');
+            actionBtn.textContent = '🔄 选择页面后转换';
+          } else {
+            actionBtn.classList.remove('show');
+          }
+        } else {
+          if (imgFiles.length > 0) {
+            actionBtn.classList.add('show');
+            actionBtn.textContent = `🔄 合并 ${imgFiles.length} 张图片为 PDF`;
+          } else {
+            actionBtn.classList.remove('show');
+          }
+        }
+      }
+
+      function showProg(txt, pct) { progressCard.classList.add('show'); pLabel.textContent = txt; pPercent.textContent = pct+'%'; pFill.style.width = pct+'%'; }
+      function showError(msg) { errorCard.classList.add('show'); eDetail.textContent = msg; progressCard.classList.remove('show'); resultCard.classList.remove('show'); }
+
+      function resetAll() {
+        pdfFile = null; imgFiles = []; totalPages = 0; selectedPages = new Set();
+        pdfFileInput.value = ''; imgFileInput.value = '';
+        pdfFileCard.style.display = 'none'; settingsCard.style.display = 'none';
+        imgPreviewList.innerHTML = '';
+        actionBtn.classList.remove('show');
+        resultCard.classList.remove('show'); errorCard.classList.remove('show'); progressCard.classList.remove('show');
+      }
+      againBtn.addEventListener('click', resetAll);
+      eBtn.addEventListener('click', resetAll);
+
+      // ===== 提交 =====
+      actionBtn.addEventListener('click', async () => {
+        actionBtn.disabled = true; actionBtn.textContent = '⏳ 转换中...';
+        showProg('正在处理...', 5);
+        const fd = new FormData();
+
+        if (mode === 'pdf2img') {
+          if (!pdfFile) return;
+          if (selectedPages.size === 0) { showError('请选择至少一页'); actionBtn.disabled = false; actionBtn.textContent = '🔄 选择页面后转换'; return; }
+          fd.append('pdf', pdfFile);
+          fd.append('format', formatSelect.value);
+          fd.append('dpi', dpiSelect.value);
+          const sortedPages = [...selectedPages].sort((a,b) => a-b);
+          const ranges = [];
+          let start = sortedPages[0], end = sortedPages[0];
+          for (let i = 1; i <= sortedPages.length; i++) {
+            if (sortedPages[i] === end + 1) { end = sortedPages[i]; continue; }
+            ranges.push(start === end ? `${start}` : `${start}-${end}`);
+            start = sortedPages[i]; end = sortedPages[i];
+          }
+          fd.append('pages', ranges.join(','));
+        } else {
+          if (imgFiles.length === 0) return;
+          const sorted = [...imgFiles].sort((a,b) => a.name.localeCompare(b.name));
+          sorted.forEach(f => fd.append('files', f));
+          fd.append('to', 'pdf');
+        }
+
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.upload.addEventListener('progress', e => {
+            if (e.lengthComputable) showProg('正在上传...', Math.round((e.loaded/e.total)*80));
+          });
+          const url = mode === 'pdf2img' ? '/api/toimage' : '/api/convert';
+          const resp = await new Promise((resolve, reject) => {
+            xhr.open('POST', url); xhr.timeout = 600000;
+            xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText));
+              else try { reject(new Error(JSON.parse(xhr.responseText).error||'服务器错误')); } catch(e) { reject(new Error('服务器错误 ('+xhr.status+')')); }
+            };
+            xhr.onerror = () => reject(new Error('网络错误'));
+            xhr.ontimeout = () => reject(new Error('上传超时'));
+            xhr.send(fd);
+          });
+          showProg('处理完成！', 100);
+          await new Promise(r => setTimeout(r, 300));
+          progressCard.classList.remove('show');
+          resultCard.classList.add('show');
+          dBtn.style.display = 'none';
+          if (mode === 'pdf2img') {
+            rArrow.textContent = '📄→🖼️';
+            rTypeLabel.textContent = `${resp.totalPages} 张图片 (${resp.format.toUpperCase()}, ${resp.dpi}DPI)`;
+            let html = '';
+            resp.files.forEach(f => {
+              const ext = resp.format === 'png' ? '.png' : '.jpg';
+              html += `<div class="mr-item">
+                <span class="mr-icon">🖼️</span>
+                <span class="mr-label">第 ${f.page} 页${ext}</span>
+                <a class="mr-dl" href="${f.url}" download>下载</a>
+              </div>`;
+            });
+            multiResult.innerHTML = html;
+          } else {
+            rArrow.textContent = '🖼️→📄';
+            rTypeLabel.textContent = `${resp.imageCount} 张图片 → PDF (${resp.totalPages}页)`;
+            multiResult.innerHTML = '';
+            dBtn.style.display = 'inline-block';
+            dBtn.href = resp.downloadUrl;
+          }
+        } catch (err) {
+          showError(err.message||'转换失败');
+        } finally {
+          actionBtn.disabled = false;
+          if (mode === 'pdf2img') actionBtn.textContent = `🔄 转为 ${selectedPages.size} 张图片`;
+          else actionBtn.textContent = `🔄 合并 ${imgFiles.length} 张图片为 PDF`;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

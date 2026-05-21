@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>电子签名 - PDF 工具箱</title>
+  <link rel="stylesheet" href="/styles/common.css">
+  <style>
+    .sig-canvas-wrap {
+      background: var(--card-bg); border: 2px dashed var(--border); border-radius: var(--radius);
+      margin: 12px 0; padding: 10px; text-align: center; transition: border-color 0.15s;
+    }
+    .sig-canvas-wrap.drawing { border-color: var(--primary); }
+    .sig-canvas-wrap canvas {
+      width: 100%; height: 180px; border-radius: 8px; cursor: crosshair;
+      background: white; touch-action: none;
+    }
+    .sig-actions { display: flex; gap: 8px; margin-top: 8px; justify-content: center; }
+    .sig-actions button {
+      padding: 6px 16px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; cursor: pointer; background: var(--card-bg); transition: all 0.1s;
+    }
+    .sig-actions button:hover { border-color: var(--primary); color: var(--primary); }
+    .sig-actions button.primary { background: var(--primary); color: white; border-color: var(--primary); }
+    .sig-actions button.primary:hover { opacity: 0.9; }
+
+    .position-settings { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .pos-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .pos-row:last-child { margin-bottom: 0; }
+    .pos-row label { font-weight: 600; font-size: 13px; width: 70px; flex-shrink: 0; }
+    .pos-row input[type="number"] {
+      width: 70px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none;
+    }
+    .pos-row input:focus { border-color: var(--primary); }
+    .pos-row .hint { font-size: 12px; color: var(--text-muted); }
+
+    .upload-area {
+      background: var(--card-bg); border: 2px dashed var(--border); border-radius: var(--radius);
+      padding: 48px 32px; text-align: center; cursor: pointer; transition: all 0.15s;
+      min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .upload-area.dragover { border-color: var(--primary); background: var(--primary-light); }
+    .upload-area .icon { font-size: 44px; margin-bottom: 8px; display: block; }
+    .upload-area .title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+    .upload-area .hint { color: var(--text-muted); font-size: 13px; }
+    .upload-area .upload-btn {
+      display: inline-block; margin-top: 12px; padding: 10px 28px;
+      background: var(--primary); color: white; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+    }
+    .upload-area .upload-btn:active { background: var(--primary-dark); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="page-top">
+      <a href="/" class="back-link">← 返回首页</a>
+      <div class="page-title">
+        <span class="page-icon">✍️</span>
+        <h1>电子签名</h1>
+      </div>
+      <p class="page-desc">在 PDF 上绘制并添加电子签名</p>
+    </div>
+
+    <div class="upload-area" id="uploadArea">
+      <span class="icon">📄</span>
+      <div class="title">选择 PDF 文件</div>
+      <div class="hint">选择要添加签名的 PDF</div>
+      <button class="upload-btn" id="selectBtn">选择文件</button>
+    </div>
+    <input type="file" id="fileInput" accept=".pdf,application/pdf">
+
+    <div class="file-card" id="fileCard" style="display:none;">
+      <span class="fi-icon">📄</span>
+      <div class="fi-detail">
+        <div class="name" id="fileName">文件名.pdf</div>
+        <div class="size" id="fileSize">大小: 0 MB</div>
+      </div>
+      <button class="change-btn" id="changeBtn">更换</button>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-row"><label>✍️ 绘制签名</label></div>
+      <div class="sig-canvas-wrap" id="sigWrap">
+        <canvas id="sigCanvas" width="600" height="180"></canvas>
+        <div class="sig-actions">
+          <button id="clearSigBtn">🗑️ 清除</button>
+          <button id="undoSigBtn">↩️ 撤销</button>
+          <button id="uploadSigBtn">📁 上传签名图</button>
+        </div>
+      </div>
+      <input type="file" id="sigFileInput" accept=".png,.jpg,.jpeg,image/png,image/jpeg" style="display:none;">
+    </div>
+
+    <div class="position-settings">
+      <div class="pos-row">
+        <label>所在页</label>
+        <input type="number" id="sigPage" value="1" min="1" max="999">
+        <span class="hint">第几页</span>
+      </div>
+      <div class="pos-row">
+        <label>X 位置</label>
+        <input type="number" id="sigX" value="100" min="0" max="9999">
+        <span class="hint">从左往右 (px)</span>
+      </div>
+      <div class="pos-row">
+        <label>Y 位置</label>
+        <input type="number" id="sigY" value="100" min="0" max="9999">
+        <span class="hint">从上往下 (px)</span>
+      </div>
+      <div class="pos-row">
+        <label>签名宽度</label>
+        <input type="number" id="sigWidth" value="150" min="50" max="600" step="10">
+        <span class="hint">px</span>
+      </div>
+    </div>
+
+    <button class="big-btn" id="actionBtn">✍️ 添加签名</button>
+
+    <div class="progress-card" id="progressCard">
+      <div class="p-row"><span id="pLabel">正在处理...</span><span id="pPercent">0%</span></div>
+      <div class="progress-bar"><div class="fill" id="pFill"></div></div>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="r-icon">✅</div>
+      <div class="r-title">签名添加成功！</div>
+      <div class="r-stats">
+        <div class="s-item"><div class="num big green" id="rArrow">✍️→📄</div><div class="label">已添加签名</div></div>
+      </div>
+      <a class="d-btn" id="dBtn" href="#">📥 下载文件</a><br>
+      <button class="again-btn" id="againBtn">🔄 处理其他文件</button>
+    </div>
+
+    <div class="error-card" id="errorCard">
+      <div class="e-title">❌ 出错了</div>
+      <div class="e-detail" id="eDetail">未知错误</div>
+      <button class="e-btn" id="eBtn">🔄 重新尝试</button>
+    </div>
+
+    <div class="tips">
+      <strong>💡 提示：</strong><br>
+      · 在画板上拖动鼠标/手指绘制签名<br>
+      · 也可以上传已有的签名图片（PNG/JPG）<br>
+      · 可调整签名位置和大小<br>
+      · 单文件最大 200MB
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const $ = id => document.getElementById(id);
+      const upload = $('uploadArea'), input = $('fileInput'), sel = $('selectBtn');
+      const card = $('fileCard'), fName = $('fileName'), fSize = $('fileSize'), chg = $('changeBtn');
+      const canvas = $('sigCanvas'), sigWrap = $('sigWrap');
+      const clearBtn = $('clearSigBtn'), undoSigBtn = $('undoSigBtn'), uploadSigBtn = $('uploadSigBtn');
+      const sigFileInput = $('sigFileInput');
+      const sigPage = $('sigPage'), sigX = $('sigX'), sigY = $('sigY'), sigWidth = $('sigWidth');
+      const actBtn = $('actionBtn');
+      const progCard = $('progressCard'), pLabel = $('pLabel'), pPct = $('pPercent'), pFill = $('pFill');
+      const resCard = $('resultCard'), rArrow = $('rArrow'), dBtn = $('dBtn'), againBtn = $('againBtn');
+      const errCard = $('errorCard'), eDetail = $('eDetail'), eBtn = $('eBtn');
+
+      let pdfFile = null;
+
+      // ===== 签名画板 =====
+      const ctx = canvas.getContext('2d');
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      let drawing = false;
+      let lastX = 0, lastY = 0;
+      let strokes = [];
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const t = e.touches ? e.touches[0] : e;
+        return { x: (t.clientX - rect.left) * scaleX, y: (t.clientY - rect.top) * scaleY };
+      }
+
+      function startDraw(e) {
+        e.preventDefault();
+        drawing = true;
+        const p = getPos(e);
+        lastX = p.x; lastY = p.y;
+        sigWrap.classList.add('drawing');
+      }
+      function draw(e) {
+        e.preventDefault();
+        if (!drawing) return;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        strokes.push({ from: {x: lastX, y: lastY}, to: {x: p.x, y: p.y} });
+        lastX = p.x; lastY = p.y;
+      }
+      function endDraw() { drawing = false; sigWrap.classList.remove('drawing'); }
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('mouseup', endDraw);
+      canvas.addEventListener('mouseleave', endDraw);
+      canvas.addEventListener('touchstart', startDraw, {passive: false});
+      canvas.addEventListener('touchmove', draw, {passive: false});
+      canvas.addEventListener('touchend', endDraw, {passive: false});
+
+      function clearCanvas() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        strokes = [];
+      }
+      clearBtn.addEventListener('click', clearCanvas);
+
+      function undoLast() {
+        if (strokes.length === 0) return;
+        // 重绘所有 stroke 除了最后一个
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        strokes.pop();
+        const saved = [...strokes];
+        strokes = [];
+        ctx.beginPath();
+        saved.forEach(s => {
+          ctx.moveTo(s.from.x, s.from.y);
+          ctx.lineTo(s.to.x, s.to.y);
+          strokes.push(s);
+        });
+        ctx.stroke();
+      }
+      undoSigBtn.addEventListener('click', undoLast);
+
+      // 上传签名图
+      uploadSigBtn.addEventListener('click', (e) => { e.stopPropagation(); sigFileInput.click(); });
+      sigFileInput.addEventListener('change', () => {
+        if (!sigFileInput.files.length) return;
+        const file = sigFileInput.files[0];
+        const img = new Image();
+        img.onload = () => {
+          clearCanvas();
+          const maxW = canvas.width - 20, maxH = canvas.height - 20;
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = h * maxW / w; w = maxW; }
+          if (h > maxH) { w = w * maxH / h; h = maxH; }
+          ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+          sigFileInput.value = '';
+        };
+        img.src = URL.createObjectURL(file);
+      });
+
+      // ===== 文件选择 =====
+      function fmtSize(b) { if (b<1024) return b+'B'; if (b<1048576) return (b/1024).toFixed(1)+'KB'; return (b/1048576).toFixed(2)+'MB'; }
+      function pickFile(f) {
+        if (!f) return;
+        if (f.type !== 'application/pdf') { showErr('请选择 PDF 文件'); return; }
+        if (f.size > 200*1024*1024) { showErr('文件不能超过 200MB'); return; }
+        pdfFile = f; fName.textContent = f.name; fSize.textContent = '大小: '+fmtSize(f.size);
+        card.style.display = 'flex'; upActBtn();
+      }
+      upload.addEventListener('click', () => input.click());
+      sel.addEventListener('click', e => { e.stopPropagation(); input.click(); });
+      chg.addEventListener('click', () => input.click());
+      input.addEventListener('change', () => { if (input.files.length) pickFile(input.files[0]); });
+
+      function upActBtn() {
+        if (pdfFile) { actBtn.classList.add('show'); actBtn.textContent = '✍️ 添加签名'; }
+        else actBtn.classList.remove('show');
+      }
+
+      function showProg(t, p) { progCard.classList.add('show'); pLabel.textContent = t; pPct.textContent = p+'%'; pFill.style.width = p+'%'; }
+      function showErr(m) { errCard.classList.add('show'); eDetail.textContent = m; progCard.classList.remove('show'); resCard.classList.remove('show'); }
+      function resetAll() { pdfFile = null; input.value = ''; card.style.display = 'none'; actBtn.classList.remove('show'); resCard.classList.remove('show'); errCard.classList.remove('show'); progCard.classList.remove('show'); clearCanvas(); }
+      againBtn.addEventListener('click', resetAll);
+      eBtn.addEventListener('click', resetAll);
+
+      // ===== 提交 =====
+      actBtn.addEventListener('click', async () => {
+        if (!pdfFile) return;
+        // 检查是否有签名
+        const imageData = canvas.toDataURL('image/png');
+        const blank = canvas.toDataURL('image/png', 1) === canvas.toDataURL('image/png', 1);
+        // 简单判断：检查是否有笔画
+        if (strokes.length === 0 && !sigFileInput.files.length) {
+          showErr('请先在画板上绘制签名或上传签名图片');
+          return;
+        }
+        actBtn.disabled = true; actBtn.textContent = '⏳ 处理中...';
+        showProg('正在处理...', 5);
+
+        // 转 base64（去掉 data:image/png;base64, 前缀）
+        const b64 = imageData.split(',')[1];
+
+        const fd = new FormData();
+        fd.append('pdf', pdfFile);
+        fd.append('page', sigPage.value);
+        fd.append('x', sigX.value);
+        fd.append('y', sigY.value);
+        fd.append('width', sigWidth.value);
+        fd.append('signatureBase64', b64);
+
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.upload.addEventListener('progress', e => { if (e.lengthComputable) showProg('正在上传...', Math.round((e.loaded/e.total)*80)); });
+          const resp = await new Promise((resolve, reject) => {
+            xhr.open('POST', '/api/sign'); xhr.timeout = 600000;
+            xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText));
+              else try { reject(new Error(JSON.parse(xhr.responseText).error||'服务器错误')); } catch(e) { reject(new Error('服务器错误 ('+xhr.status+')')); }
+            };
+            xhr.onerror = () => reject(new Error('网络错误'));
+            xhr.ontimeout = () => reject(new Error('上传超时'));
+            xhr.send(fd);
+          });
+          showProg('处理完成！', 100);
+          await new Promise(r => setTimeout(r, 300));
+          progCard.classList.remove('show');
+          resCard.classList.add('show');
+          rArrow.textContent = '✍️→📄';
+          dBtn.href = resp.downloadUrl;
+        } catch (err) { showErr(err.message||'添加签名失败'); }
+        finally { actBtn.disabled = false; actBtn.textContent = '✍️ 添加签名'; }
+      });
+    })();
+  </script>
+</body>
+</html>

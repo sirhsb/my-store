@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>加密解密 - PDF 工具箱</title>
+  <link rel="stylesheet" href="/styles/common.css">
+  <style>
+    .tool-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tool-tabs .tt-tab {
+      flex: 1; padding: 10px; border: 2px solid var(--border); border-radius: 12px;
+      text-align: center; cursor: pointer; font-size: 14px; font-weight: 600;
+      transition: all 0.15s; background: var(--card-bg);
+    }
+    .tool-tabs .tt-tab.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+
+    .pwd-row { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
+    .pwd-row input[type="password"] {
+      flex: 1; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 15px; outline: none; transition: border-color 0.15s;
+    }
+    .pwd-row input:focus { border-color: var(--primary); }
+    .pwd-row .toggle-vis {
+      background: none; border: none; font-size: 20px; cursor: pointer; padding: 4px;
+    }
+
+    .upload-area {
+      background: var(--card-bg); border: 2px dashed var(--border); border-radius: var(--radius);
+      padding: 48px 32px; text-align: center; cursor: pointer; transition: all 0.15s;
+      min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .upload-area.dragover { border-color: var(--primary); background: var(--primary-light); }
+    .upload-area .icon { font-size: 44px; margin-bottom: 8px; display: block; }
+    .upload-area .title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+    .upload-area .hint { color: var(--text-muted); font-size: 13px; }
+    .upload-area .upload-btn {
+      display: inline-block; margin-top: 12px; padding: 10px 28px;
+      background: var(--primary); color: white; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+    }
+    .upload-area .upload-btn:active { background: var(--primary-dark); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="page-top">
+      <a href="/" class="back-link">← 返回首页</a>
+      <div class="page-title">
+        <span class="page-icon">🔒</span>
+        <h1>加密解密</h1>
+      </div>
+      <p class="page-desc">为 PDF 设置密码或移除密码保护</p>
+    </div>
+
+    <div class="tool-tabs">
+      <div class="tt-tab active" data-mode="encrypt">🔐 加密</div>
+      <div class="tt-tab" data-mode="decrypt">🔓 解密</div>
+    </div>
+
+    <!-- 加密面板 -->
+    <div id="encryptPanel">
+      <div class="upload-area" id="encUploadArea">
+        <span class="icon">📄</span>
+        <div class="title">选择要加密的 PDF</div>
+        <div class="hint">为 PDF 文件添加密码保护</div>
+        <button class="upload-btn" id="encSelectBtn">选择文件</button>
+      </div>
+      <input type="file" id="encFileInput" accept=".pdf,application/pdf">
+
+      <div class="file-card" id="encFileCard" style="display:none;">
+        <span class="fi-icon">📄</span>
+        <div class="fi-detail">
+          <div class="name" id="encFileName">文件名.pdf</div>
+          <div class="size" id="encFileSize">大小: 0 MB</div>
+        </div>
+        <button class="change-btn" id="encChangeBtn">更换</button>
+      </div>
+
+      <div class="settings-card">
+        <div class="settings-row">
+          <label>设置密码</label>
+        </div>
+        <div class="pwd-row">
+          <input type="password" id="encPwdInput" placeholder="输入密码，例如 123456" maxlength="32">
+          <button class="toggle-vis" id="encToggleVis">👁️</button>
+        </div>
+        <div class="pwd-row">
+          <input type="password" id="encPwdConfirm" placeholder="再次输入密码确认" maxlength="32">
+        </div>
+      </div>
+    </div>
+
+    <!-- 解密面板 -->
+    <div id="decryptPanel" style="display:none;">
+      <div class="upload-area" id="decUploadArea">
+        <span class="icon">📄</span>
+        <div class="title">选择要解密的 PDF</div>
+        <div class="hint">移除 PDF 文件的密码保护</div>
+        <button class="upload-btn" id="decSelectBtn">选择文件</button>
+      </div>
+      <input type="file" id="decFileInput" accept=".pdf,application/pdf">
+
+      <div class="file-card" id="decFileCard" style="display:none;">
+        <span class="fi-icon">🔒</span>
+        <div class="fi-detail">
+          <div class="name" id="decFileName">文件名.pdf</div>
+          <div class="size" id="decFileSize">大小: 0 MB</div>
+        </div>
+        <button class="change-btn" id="decChangeBtn">更换</button>
+      </div>
+
+      <div class="settings-card">
+        <div class="settings-row">
+          <label>输入当前密码</label>
+        </div>
+        <div class="pwd-row">
+          <input type="password" id="decPwdInput" placeholder="输入 PDF 的当前密码" maxlength="64">
+          <button class="toggle-vis" id="decToggleVis">👁️</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="big-btn" id="actionBtn">🔐 开始加密</button>
+
+    <div class="progress-card" id="progressCard">
+      <div class="p-row"><span id="pLabel">正在处理...</span><span id="pPercent">0%</span></div>
+      <div class="progress-bar"><div class="fill" id="pFill"></div></div>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="r-icon">✅</div>
+      <div class="r-title" id="rTitle">加密成功！</div>
+      <div class="r-stats">
+        <div class="s-item"><div class="num big green" id="rArrow">🔐→📄</div><div class="label" id="rTypeLabel">已加密</div></div>
+      </div>
+      <a class="d-btn" id="dBtn" href="#">📥 下载文件</a><br>
+      <button class="again-btn" id="againBtn">🔄 处理其他文件</button>
+    </div>
+
+    <div class="error-card" id="errorCard">
+      <div class="e-title">❌ 出错了</div>
+      <div class="e-detail" id="eDetail">未知错误</div>
+      <button class="e-btn" id="eBtn">🔄 重新尝试</button>
+    </div>
+
+    <div class="tips">
+      <strong>💡 提示：</strong><br>
+      · 加密后打开 PDF 需输入密码才能查看<br>
+      · 解密 PDF 需要知道 PDF 当前的密码<br>
+      · 忘记密码无法找回，请妥善保管<br>
+      · 单文件最大 200MB
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const $ = id => document.getElementById(id);
+      const tabs = document.querySelectorAll('.tt-tab');
+      const encPanel = $('encryptPanel'), decPanel = $('decryptPanel');
+      const encUpload = $('encUploadArea'), encInput = $('encFileInput'), encSel = $('encSelectBtn');
+      const encCard = $('encFileCard'), encName = $('encFileName'), encSize = $('encFileSize'), encChg = $('encChangeBtn');
+      const encPwd = $('encPwdInput'), encConfirm = $('encPwdConfirm'), encVis = $('encToggleVis');
+      const decUpload = $('decUploadArea'), decInput = $('decFileInput'), decSel = $('decSelectBtn');
+      const decCard = $('decFileCard'), decName = $('decFileName'), decSize = $('decFileSize'), decChg = $('decChangeBtn');
+      const decPwd = $('decPwdInput'), decVis = $('decToggleVis');
+      const actBtn = $('actionBtn');
+      const progCard = $('progressCard'), pLabel = $('pLabel'), pPct = $('pPercent'), pFill = $('pFill');
+      const resCard = $('resultCard'), rTitle = $('rTitle'), rArrow = $('rArrow'), rLabel = $('rTypeLabel'), dBtn = $('dBtn'), againBtn = $('againBtn');
+      const errCard = $('errorCard'), eDetail = $('eDetail'), eBtn = $('eBtn');
+
+      let mode = 'encrypt';
+      let encFile = null, decFile = null;
+
+      function fmtSize(b) { if (b<1024) return b+'B'; if (b<1048576) return (b/1024).toFixed(1)+'KB'; return (b/1048576).toFixed(2)+'MB'; }
+
+      tabs.forEach(t => {
+        t.addEventListener('click', () => {
+          tabs.forEach(x => x.classList.remove('active'));
+          t.classList.add('active');
+          mode = t.dataset.mode;
+          encPanel.style.display = mode === 'encrypt' ? 'block' : 'none';
+          decPanel.style.display = mode === 'decrypt' ? 'block' : 'none';
+          encFile = null; decFile = null;
+          encCard.style.display = 'none'; decCard.style.display = 'none';
+          encPwd.value = ''; encConfirm.value = ''; decPwd.value = '';
+          actBtn.classList.remove('show');
+          resCard.classList.remove('show'); errCard.classList.remove('show'); progCard.classList.remove('show');
+        });
+      });
+
+      // 加密文件选择
+      function pickEnc(f) {
+        if (!f) return;
+        if (f.type !== 'application/pdf') { showErr('请选择 PDF 文件'); return; }
+        if (f.size > 200*1024*1024) { showErr('文件不能超过 200MB'); return; }
+        encFile = f; encName.textContent = f.name; encSize.textContent = '大小: '+fmtSize(f.size);
+        encCard.style.display = 'flex'; upActBtn();
+      }
+      encUpload.addEventListener('click', () => encInput.click());
+      encSel.addEventListener('click', e => { e.stopPropagation(); encInput.click(); });
+      encChg.addEventListener('click', () => encInput.click());
+      encInput.addEventListener('change', () => { if (encInput.files.length) pickEnc(encInput.files[0]); });
+
+      // 解密文件选择
+      function pickDec(f) {
+        if (!f) return;
+        if (f.type !== 'application/pdf') { showErr('请选择 PDF 文件'); return; }
+        if (f.size > 200*1024*1024) { showErr('文件不能超过 200MB'); return; }
+        decFile = f; decName.textContent = f.name; decSize.textContent = '大小: '+fmtSize(f.size);
+        decCard.style.display = 'flex'; upActBtn();
+      }
+      decUpload.addEventListener('click', () => decInput.click());
+      decSel.addEventListener('click', e => { e.stopPropagation(); decInput.click(); });
+      decChg.addEventListener('click', () => decInput.click());
+      decInput.addEventListener('change', () => { if (decInput.files.length) pickDec(decInput.files[0]); });
+
+      // 密码可见切换
+      encVis.addEventListener('click', () => {
+        const t = encPwd.type === 'password' ? 'text' : 'password';
+        encPwd.type = t; encConfirm.type = t;
+        encVis.textContent = t === 'password' ? '👁️' : '🙈';
+      });
+      decVis.addEventListener('click', () => {
+        const t = decPwd.type === 'password' ? 'text' : 'password';
+        decPwd.type = t; decVis.textContent = t === 'password' ? '👁️' : '🙈';
+      });
+
+      function upActBtn() {
+        if (mode === 'encrypt') {
+          if (encFile && encPwd.value) { actBtn.classList.add('show'); actBtn.textContent = '🔐 开始加密'; }
+          else actBtn.classList.remove('show');
+        } else {
+          if (decFile && decPwd.value) { actBtn.classList.add('show'); actBtn.textContent = '🔓 开始解密'; }
+          else actBtn.classList.remove('show');
+        }
+      }
+      encPwd.addEventListener('input', upActBtn);
+      decPwd.addEventListener('input', upActBtn);
+
+      function showProg(t, p) { progCard.classList.add('show'); pLabel.textContent = t; pPct.textContent = p+'%'; pFill.style.width = p+'%'; }
+      function showErr(m) { errCard.classList.add('show'); eDetail.textContent = m; progCard.classList.remove('show'); resCard.classList.remove('show'); }
+      function resetAll() {
+        encFile = null; decFile = null; encFile.value = ''; decInput.value = '';
+        encPwd.value = ''; encConfirm.value = ''; decPwd.value = '';
+        encCard.style.display = 'none'; decCard.style.display = 'none';
+        actBtn.classList.remove('show');
+        resCard.classList.remove('show'); errCard.classList.remove('show'); progCard.classList.remove('show');
+      }
+      againBtn.addEventListener('click', resetAll);
+      eBtn.addEventListener('click', resetAll);
+
+      actBtn.addEventListener('click', async () => {
+        actBtn.disabled = true; actBtn.textContent = '⏳ 处理中...';
+        showProg('正在处理...', 5);
+        const fd = new FormData();
+        let url;
+        if (mode === 'encrypt') {
+          if (!encFile) return;
+          if (encPwd.value !== encConfirm.value) { showErr('两次密码输入不一致'); actBtn.disabled = false; actBtn.textContent = '🔐 开始加密'; return; }
+          fd.append('pdf', encFile);
+          fd.append('password', encPwd.value);
+          url = '/api/encrypt';
+        } else {
+          if (!decFile) return;
+          fd.append('pdf', decFile);
+          fd.append('password', decPwd.value);
+          url = '/api/decrypt';
+        }
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.upload.addEventListener('progress', e => { if (e.lengthComputable) showProg('正在上传...', Math.round((e.loaded/e.total)*80)); });
+          const resp = await new Promise((resolve, reject) => {
+            xhr.open('POST', url); xhr.timeout = 600000;
+            xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText));
+              else try { reject(new Error(JSON.parse(xhr.responseText).error||'服务器错误')); } catch(e) { reject(new Error('服务器错误 ('+xhr.status+')')); }
+            };
+            xhr.onerror = () => reject(new Error('网络错误'));
+            xhr.ontimeout = () => reject(new Error('上传超时'));
+            xhr.send(fd);
+          });
+          showProg('处理完成！', 100);
+          await new Promise(r => setTimeout(r, 300));
+          progCard.classList.remove('show');
+          resCard.classList.add('show');
+          if (mode === 'encrypt') {
+            rTitle.textContent = '加密成功！';
+            rArrow.textContent = '🔐→📄';
+            rLabel.textContent = '已加密';
+          } else {
+            rTitle.textContent = '解密成功！';
+            rArrow.textContent = '🔓→📄';
+            rLabel.textContent = '已解密';
+          }
+          dBtn.href = resp.downloadUrl;
+        } catch (err) { showErr(err.message||'处理失败'); }
+        finally { actBtn.disabled = false; actBtn.textContent = mode === 'encrypt' ? '🔐 开始加密' : '🔓 开始解密'; }
+      });
+
+      encPwd.addEventListener('input', upActBtn);
+      encConfirm.addEventListener('input', upActBtn);
+    })();
+  </script>
+</body>
+</html>

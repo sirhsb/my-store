@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>海运物流计价器 - 工具大全</title>
+  <link rel="stylesheet" href="/styles/common.css">
+  <style>
+    .calc-form { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+
+    .goods-item {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 10px;
+      position: relative; transition: border-color 0.15s;
+    }
+    .goods-item:hover { border-color: var(--primary); }
+    .goods-item .gi-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .goods-item .gi-title { font-weight: 600; font-size: 14px; color: var(--text); }
+    .goods-item .gi-title .gi-num { color: var(--primary); margin-right: 4px; }
+    .goods-item .btn-remove {
+      background: none; border: 1px solid #fecaca; color: #ef4444; font-size: 12px; padding: 2px 10px;
+      border-radius: 6px; cursor: pointer; transition: all 0.1s;
+    }
+    .goods-item .btn-remove:hover { background: #fef2f2; }
+
+    .gi-fields { display: flex; gap: 8px; flex-wrap: wrap; }
+    .gi-fields .field { flex: 1; min-width: 80px; }
+    .gi-fields .field label { display: block; font-size: 11px; font-weight: 600; margin-bottom: 2px; color: var(--text-muted); }
+    .gi-fields .field input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; transition: border-color 0.15s; }
+    .gi-fields .field input:focus { border-color: var(--primary); }
+    .gi-fields .field .unit { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+    .btn-row { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-row button { padding: 12px 24px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+    .btn-calc { background: var(--primary); color: white; flex: 1; min-width: 120px; }
+    .btn-calc:hover { background: var(--primary-dark); }
+    .btn-add { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0 !important; min-width: 100px; }
+    .btn-add:hover { background: #dcfce7; }
+    .btn-reset { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border) !important; min-width: 80px; }
+    .btn-reset:hover { border-color: var(--text-muted); }
+
+    .result-box { margin-top: 16px; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; background: var(--card-bg); box-shadow: var(--shadow); display: none; }
+    .result-box.show { display: block; }
+    .result-box .r-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+    .result-box .r-row:last-child { border-bottom: none; }
+    .result-box .r-row .label { color: var(--text-muted); }
+    .result-box .r-row .value { font-weight: 600; }
+    .result-box .r-row.highlight { background: #fefce8; margin: 0 -16px; padding: 8px 16px; border-radius: 8px; }
+    .result-box .r-row.highlight .value { color: var(--primary); font-size: 16px; }
+    .result-box .r-row.highlight .label { color: var(--text); font-weight: 600; }
+    .result-box .r-sub { margin-left: 16px; }
+
+    .detail-toggle { font-size: 13px; color: var(--primary); cursor: pointer; user-select: none; }
+    .detail-toggle:hover { text-decoration: underline; }
+    .detail-table { margin-top: 8px; border-collapse: collapse; width: 100%; font-size: 13px; display: none; }
+    .detail-table.show { display: table; }
+    .detail-table th { background: var(--bg); padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--border); font-weight: 600; }
+    .detail-table td { padding: 5px 8px; border-bottom: 1px solid #f0f0f0; }
+    .detail-table tr:last-child td { border-bottom: none; }
+
+    .alert { padding: 12px 16px; border-radius: 10px; font-size: 14px; margin-top: 10px; display: none; }
+    .alert.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; display: block; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="page-top">
+    <a href="/" class="back-link">← 返回首页</a>
+    <div class="page-title">
+      <span class="page-icon">🚢</span>
+      <h1>海运物流计价器</h1>
+    </div>
+    <p class="page-desc">支持多种货品分别输入，自动合并计算计费重量</p>
+  </div>
+
+  <div class="calc-form">
+    <div id="goodsList"></div>
+
+    <div class="btn-row">
+      <button class="btn-add" onclick="addGoods()">+ 添加货品</button>
+      <button class="btn-calc" onclick="calc()">计算计费重量</button>
+      <button class="btn-reset" onclick="resetAll()">清空</button>
+    </div>
+  </div>
+
+  <div class="alert" id="alert"></div>
+
+  <div class="result-box" id="result">
+    <div class="r-row">
+      <span class="label">📦 总件数</span>
+      <span class="value" id="rBoxes">-</span>
+    </div>
+    <div class="r-row">
+      <span class="label">📊 总体积</span>
+      <span class="value" id="rVol">-</span>
+    </div>
+    <div class="r-row">
+      <span class="label">⚖️ 实际总重量</span>
+      <span class="value" id="rActual">-</span>
+    </div>
+    <div class="r-row">
+      <span class="label">📦 体积重量</span>
+      <span class="value" id="rVolWt">-</span>
+    </div>
+    <div class="r-row highlight">
+      <span class="label">💰 计费重量</span>
+      <span class="value" id="rBillable">-</span>
+    </div>
+    <div class="r-row" style="border:none;padding-top:2px;">
+      <span class="label" style="font-size:12px;color:#aaa;" id="rWhich">-</span>
+    </div>
+
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+      <span class="detail-toggle" onclick="toggleDetail()">📋 查看明细 ▾</span>
+      <table class="detail-table" id="detailTable">
+        <tr><th>货品</th><th>箱数</th><th>单箱尺寸</th><th>总体积</th><th>总重(kg)</th><th>体积重(kg)</th></tr>
+      </table>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;padding:16px;background:#f8fafc;border-radius:12px;font-size:13px;color:#94a3b8;line-height:1.6;">
+    <strong>💡 说明：</strong><br>
+    · 体积重量 = 长(cm) × 宽(cm) × 高(cm) × 箱数 ÷ 5000<br>
+    · 总计费重量 = max(总实际重量, 总体积重量)，按 0.5kg 进位<br>
+    · 点击"添加货品"可输入多种不同尺寸的货物
+  </div>
+</div>
+
+<script>
+let goodsCount = 0;
+
+function $(id) { return document.getElementById(id); }
+
+function addGoods(data) {
+  goodsCount++;
+  const idx = goodsCount;
+  const item = document.createElement('div');
+  item.className = 'goods-item';
+  item.id = 'goods-' + idx;
+  item.innerHTML = `
+    <div class="gi-header">
+      <div class="gi-title"><span class="gi-num">#${idx}</span>货品</div>
+      <button class="btn-remove" onclick="removeGoods(${idx})">删除</button>
+    </div>
+    <div class="gi-fields">
+      <div class="field">
+        <label>箱数</label>
+        <input type="number" class="f-boxes" value="${data?.boxes || ''}" min="1" step="1" oninput="calc();calc();calc();">
+        <div class="unit">件</div>
+      </div>
+      <div class="field">
+        <label>长</label>
+        <input type="number" class="f-len" value="${data?.len || ''}" min="0.1" step="0.5">
+        <div class="unit">cm</div>
+      </div>
+      <div class="field">
+        <label>宽</label>
+        <input type="number" class="f-wid" value="${data?.wid || ''}" min="0.1" step="0.5">
+        <div class="unit">cm</div>
+      </div>
+      <div class="field">
+        <label>高</label>
+        <input type="number" class="f-hgt" value="${data?.hgt || ''}" min="0.1" step="0.5">
+        <div class="unit">cm</div>
+      </div>
+      <div class="field">
+        <label>每箱重</label>
+        <input type="number" class="f-wt" value="${data?.wt || ''}" min="0.1" step="0.5">
+        <div class="unit">kg</div>
+      </div>
+    </div>
+  `;
+  $('goodsList').appendChild(item);
+  return idx;
+}
+
+function removeGoods(idx) {
+  const el = $('goods-'+idx);
+  if (el) el.remove();
+  calc();
+}
+
+function getData() {
+  const items = document.querySelectorAll('.goods-item');
+  const result = [];
+  items.forEach(item => {
+    const boxes = parseFloat(item.querySelector('.f-boxes').value);
+    const len = parseFloat(item.querySelector('.f-len').value);
+    const wid = parseFloat(item.querySelector('.f-wid').value);
+    const hgt = parseFloat(item.querySelector('.f-hgt').value);
+    const wt = parseFloat(item.querySelector('.f-wt').value);
+    if (!boxes || !len || !wid || !hgt || !wt) return;
+    if (boxes < 1 || len <= 0 || wid <= 0 || hgt <= 0 || wt <= 0) return;
+    result.push({ boxes, len, wid, hgt, wt });
+  });
+  return result;
+}
+
+function calc() {
+  const data = getData();
+  if (data.length === 0) { $('result').classList.remove('show'); return; }
+
+  let totalBoxes = 0, totalVol = 0, totalWt = 0;
+
+  data.forEach(d => {
+    totalBoxes += d.boxes;
+    totalVol += d.len * d.wid * d.hgt * d.boxes;
+    totalWt += d.wt * d.boxes;
+  });
+
+  const volWt = totalVol / 5000;
+  const billRaw = Math.max(totalWt, volWt);
+  const billable = Math.ceil(billRaw * 2) / 2;
+  const volM3 = totalVol / 1000000;
+
+  $('rBoxes').textContent = totalBoxes + ' 件';
+  $('rVol').textContent = totalVol.toLocaleString() + ' cm³ (' + volM3.toFixed(3) + ' m³)';
+  $('rActual').textContent = totalWt.toFixed(1) + ' kg';
+  $('rVolWt').textContent = volWt.toFixed(1) + ' kg';
+  $('rBillable').textContent = billable.toFixed(1) + ' kg';
+  $('rWhich').textContent = '取 ' + (billable === totalWt ? '实际重量' : '体积重量') + '（' + billable.toFixed(1) + ' kg）';
+
+  // 明细表
+  const tbody = $('detailTable');
+  tbody.innerHTML = '<tr><th>货品</th><th>箱数</th><th>单箱尺寸</th><th>总体积</th><th>总重(kg)</th><th>体积重(kg)</th></tr>';
+  data.forEach((d, i) => {
+    const dv = d.len * d.wid * d.hgt * d.boxes;
+    const dw = d.wt * d.boxes;
+    const dvw = dv / 5000;
+    const tr = tbody.insertRow();
+    tr.innerHTML = '<td>货品' + (i+1) + '</td><td>' + d.boxes + '</td><td>' + d.len + '×' + d.wid + '×' + d.hgt + '</td><td>' + dv.toLocaleString() + ' cm³</td><td>' + dw.toFixed(1) + '</td><td>' + dvw.toFixed(1) + '</td>';
+  });
+
+  $('result').classList.add('show');
+}
+
+function toggleDetail() {
+  const t = $('detailTable');
+  t.classList.toggle('show');
+}
+
+function resetAll() {
+  $('goodsList').innerHTML = '';
+  goodsCount = 0;
+  $('result').classList.remove('show');
+  hideErr();
+}
+
+function showErr(msg) {
+  const el = $('alert');
+  el.textContent = msg;
+  el.className = 'alert error';
+  $('result').classList.remove('show');
+}
+
+function hideErr() {
+  $('alert').className = 'alert';
+}
+
+// 默认给一行
+addGoods({ boxes: 1 });
+</script>
+</body>
+</html>

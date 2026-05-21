@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>添加水印 - PDF 工具箱</title>
+  <link rel="stylesheet" href="/styles/common.css">
+  <style>
+    .wm-settings { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .wm-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .wm-row label { font-weight: 600; font-size: 13px; width: 70px; flex-shrink: 0; }
+    .wm-row input[type="text"],
+    .wm-row input[type="number"] {
+      flex: 1; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none;
+    }
+    .wm-row input:focus { border-color: var(--primary); }
+    .wm-row input[type="range"] { flex: 1; }
+    .wm-row .val { font-size: 13px; color: var(--text-muted); min-width: 30px; text-align: right; }
+    .color-options { display: flex; gap: 6px; }
+    .color-options .co-item {
+      width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border);
+      cursor: pointer; transition: all 0.1s;
+    }
+    .color-options .co-item.active { border-color: var(--primary); transform: scale(1.15); box-shadow: 0 0 0 2px var(--primary-light); }
+    .color-options .co-item:hover { transform: scale(1.1); }
+
+    .wm-preview {
+      margin-top: 14px; background: var(--card-bg); border: 1px dashed var(--border);
+      border-radius: var(--radius); padding: 20px; text-align: center; overflow: hidden;
+      min-height: 100px; display: flex; align-items: center; justify-content: center;
+    }
+    .wm-preview .preview-text {
+      font-weight: 700; font-size: 24px; white-space: nowrap; opacity: 0.3;
+    }
+
+    .upload-area {
+      background: var(--card-bg); border: 2px dashed var(--border); border-radius: var(--radius);
+      padding: 48px 32px; text-align: center; cursor: pointer; transition: all 0.15s;
+      min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .upload-area.dragover { border-color: var(--primary); background: var(--primary-light); }
+    .upload-area .icon { font-size: 44px; margin-bottom: 8px; display: block; }
+    .upload-area .title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+    .upload-area .hint { color: var(--text-muted); font-size: 13px; }
+    .upload-area .upload-btn {
+      display: inline-block; margin-top: 12px; padding: 10px 28px;
+      background: var(--primary); color: white; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+    }
+    .upload-area .upload-btn:active { background: var(--primary-dark); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="page-top">
+      <a href="/" class="back-link">← 返回首页</a>
+      <div class="page-title">
+        <span class="page-icon">💧</span>
+        <h1>添加水印</h1>
+      </div>
+      <p class="page-desc">为 PDF 每页添加文字水印</p>
+    </div>
+
+    <div class="upload-area" id="uploadArea">
+      <span class="icon">📄</span>
+      <div class="title">选择 PDF 文件</div>
+      <div class="hint">选择要添加水印的 PDF</div>
+      <button class="upload-btn" id="selectBtn">选择文件</button>
+    </div>
+    <input type="file" id="fileInput" accept=".pdf,application/pdf">
+
+    <div class="file-card" id="fileCard" style="display:none;">
+      <span class="fi-icon">📄</span>
+      <div class="fi-detail">
+        <div class="name" id="fileName">文件名.pdf</div>
+        <div class="size" id="fileSize">大小: 0 MB</div>
+      </div>
+      <button class="change-btn" id="changeBtn">更换</button>
+    </div>
+
+    <div class="wm-settings">
+      <div class="wm-row">
+        <label>水印文字</label>
+        <input type="text" id="wmText" value="机密文件" placeholder="输入水印文字">
+      </div>
+      <div class="wm-row">
+        <label>透明度</label>
+        <input type="range" id="wmOpacity" min="0.05" max="0.8" step="0.05" value="0.25">
+        <span class="val" id="opVal">25%</span>
+      </div>
+      <div class="wm-row">
+        <label>字体大小</label>
+        <input type="number" id="wmSize" value="48" min="12" max="200" step="4">
+      </div>
+      <div class="wm-row">
+        <label>旋转角度</label>
+        <input type="number" id="wmRot" value="-45" min="-90" max="90" step="5">
+      </div>
+      <div class="wm-row">
+        <label>颜色</label>
+        <div class="color-options" id="colorOptions">
+          <div class="co-item active" style="background:#cccccc;" data-color="#cccccc"></div>
+          <div class="co-item" style="background:#999999;" data-color="#999999"></div>
+          <div class="co-item" style="background:#666666;" data-color="#666666"></div>
+          <div class="co-item" style="background:#ff6b6b;" data-color="#ff6b6b"></div>
+          <div class="co-item" style="background:#4ecdc4;" data-color="#4ecdc4"></div>
+          <div class="co-item" style="background:#ffd93d;" data-color="#ffd93d"></div>
+          <div class="co-item" style="background:#6c5ce7;" data-color="#6c5ce7"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wm-preview" id="wmPreview">
+      <div class="preview-text" id="previewText" style="opacity:0.25;font-size:48px;">水印预览</div>
+    </div>
+
+    <button class="big-btn" id="actionBtn">💧 添加水印</button>
+
+    <div class="progress-card" id="progressCard">
+      <div class="p-row"><span id="pLabel">正在处理...</span><span id="pPercent">0%</span></div>
+      <div class="progress-bar"><div class="fill" id="pFill"></div></div>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="r-icon">✅</div>
+      <div class="r-title">水印添加成功！</div>
+      <div class="r-stats">
+        <div class="s-item"><div class="num big green" id="rArrow">💧→📄</div><div class="label">已添加水印</div></div>
+      </div>
+      <a class="d-btn" id="dBtn" href="#">📥 下载文件</a><br>
+      <button class="again-btn" id="againBtn">🔄 处理其他文件</button>
+    </div>
+
+    <div class="error-card" id="errorCard">
+      <div class="e-title">❌ 出错了</div>
+      <div class="e-detail" id="eDetail">未知错误</div>
+      <button class="e-btn" id="eBtn">🔄 重新尝试</button>
+    </div>
+
+    <div class="tips">
+      <strong>💡 提示：</strong><br>
+      · 水印会覆盖在 PDF 的每一页上<br>
+      · 建议使用浅色、半透明水印，不影响阅读<br>
+      · 旋转角度设为 -45 或 -30 呈现斜对角效果<br>
+      · 单文件最大 200MB
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const $ = id => document.getElementById(id);
+      const upload = $('uploadArea'), input = $('fileInput'), sel = $('selectBtn');
+      const card = $('fileCard'), fName = $('fileName'), fSize = $('fileSize'), chg = $('changeBtn');
+      const actBtn = $('actionBtn');
+      const wmText = $('wmText'), wmOpacity = $('wmOpacity'), opVal = $('opVal'), wmSize = $('wmSize'), wmRot = $('wmRot');
+      const previewText = $('previewText');
+      const colorOpts = document.querySelectorAll('.co-item');
+      const progCard = $('progressCard'), pLabel = $('pLabel'), pPct = $('pPercent'), pFill = $('pFill');
+      const resCard = $('resultCard'), rArrow = $('rArrow'), dBtn = $('dBtn'), againBtn = $('againBtn');
+      const errCard = $('errorCard'), eDetail = $('eDetail'), eBtn = $('eBtn');
+
+      let pdfFile = null;
+      let selectedColor = '#cccccc';
+
+      function fmtSize(b) { if (b<1024) return b+'B'; if (b<1048576) return (b/1024).toFixed(1)+'KB'; return (b/1048576).toFixed(2)+'MB'; }
+
+      function pickFile(f) {
+        if (!f) return;
+        if (f.type !== 'application/pdf') { showErr('请选择 PDF 文件'); return; }
+        if (f.size > 200*1024*1024) { showErr('文件不能超过 200MB'); return; }
+        pdfFile = f; fName.textContent = f.name; fSize.textContent = '大小: '+fmtSize(f.size);
+        card.style.display = 'flex'; upActBtn();
+      }
+      upload.addEventListener('click', () => input.click());
+      sel.addEventListener('click', e => { e.stopPropagation(); input.click(); });
+      chg.addEventListener('click', () => input.click());
+      input.addEventListener('change', () => { if (input.files.length) pickFile(input.files[0]); });
+
+      function upActBtn() {
+        if (pdfFile && wmText.value.trim()) { actBtn.classList.add('show'); actBtn.textContent = '💧 添加水印'; }
+        else actBtn.classList.remove('show');
+      }
+      wmText.addEventListener('input', upActBtn);
+
+      // 实时预览
+      function updatePreview() {
+        const txt = wmText.value || '水印';
+        previewText.textContent = txt;
+        previewText.style.opacity = parseFloat(wmOpacity.value);
+        previewText.style.fontSize = wmSize.value + 'px';
+        previewText.style.color = selectedColor;
+        previewText.style.transform = `rotate(${wmRot.value}deg)`;
+      }
+      wmText.addEventListener('input', updatePreview);
+      wmOpacity.addEventListener('input', () => { opVal.textContent = Math.round(parseFloat(wmOpacity.value)*100)+'%'; updatePreview(); });
+      wmSize.addEventListener('input', updatePreview);
+      wmRot.addEventListener('input', updatePreview);
+
+      colorOpts.forEach(el => {
+        el.addEventListener('click', () => {
+          colorOpts.forEach(x => x.classList.remove('active'));
+          el.classList.add('active');
+          selectedColor = el.dataset.color;
+          updatePreview();
+        });
+      });
+
+      function showProg(t, p) { progCard.classList.add('show'); pLabel.textContent = t; pPct.textContent = p+'%'; pFill.style.width = p+'%'; }
+      function showErr(m) { errCard.classList.add('show'); eDetail.textContent = m; progCard.classList.remove('show'); resCard.classList.remove('show'); }
+      function resetAll() { pdfFile = null; input.value = ''; card.style.display = 'none'; actBtn.classList.remove('show'); resCard.classList.remove('show'); errCard.classList.remove('show'); progCard.classList.remove('show'); }
+      againBtn.addEventListener('click', resetAll);
+      eBtn.addEventListener('click', resetAll);
+
+      actBtn.addEventListener('click', async () => {
+        if (!pdfFile) return;
+        actBtn.disabled = true; actBtn.textContent = '⏳ 生成水印层...';
+        showProg('正在生成水印图层...', 5);
+        
+        // 前端 Canvas 生成水印图片（支持中文）
+        const canvas = document.createElement('canvas');
+        const a4W = 595, a4H = 842; // 点
+        canvas.width = a4W * 2; // 2x 清晰度
+        canvas.height = a4H * 2;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        const text = wmText.value || '水印';
+        const op = parseFloat(wmOpacity.value);
+        const fs = parseInt(wmSize.value) * 2; // 2x
+        const rot = parseInt(wmRot.value);
+        const rad = rot * Math.PI / 180;
+        const step = fs * 3.5;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `bold ${fs}px "PingFang SC", "Microsoft YaHei", "STHeiti", sans-serif`;
+        ctx.fillStyle = selectedColor;
+        ctx.globalAlpha = op;
+        
+        for (let i = -15; i <= 15; i++) {
+          for (let j = -15; j <= 15; j++) {
+            const dx = j * step;
+            const dy = i * step;
+            const rx = canvas.width/2 + dx * Math.cos(rad) - dy * Math.sin(rad);
+            const ry = canvas.height/2 + dx * Math.sin(rad) + dy * Math.cos(rad);
+            ctx.save();
+            ctx.translate(rx, ry);
+            ctx.rotate(rad);
+            ctx.fillText(text, 0, 0);
+            ctx.restore();
+          }
+        }
+        
+        // 转 PNG Blob
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        
+        showProg('正在上传...', 20);
+        
+        const fd = new FormData();
+        fd.append('pdf', pdfFile);
+        fd.append('overlay', blob, 'watermark.png');
+        
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.upload.addEventListener('progress', e => { if (e.lengthComputable) showProg('正在上传...', Math.round(20 + (e.loaded/e.total)*60)); });
+          const resp = await new Promise((resolve, reject) => {
+            xhr.open('POST', '/api/watermark'); xhr.timeout = 600000;
+            xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText));
+              else try { reject(new Error(JSON.parse(xhr.responseText).error||'服务器错误')); } catch(e) { reject(new Error('服务器错误 ('+xhr.status+')')); }
+            };
+            xhr.onerror = () => reject(new Error('网络错误'));
+            xhr.ontimeout = () => reject(new Error('上传超时'));
+            xhr.send(fd);
+          });
+          showProg('处理完成！', 100);
+          await new Promise(r => setTimeout(r, 300));
+          progCard.classList.remove('show');
+          resCard.classList.add('show');
+          rArrow.textContent = '💧→📄';
+          dBtn.href = resp.downloadUrl;
+        } catch (err) { showErr(err.message||'添加水印失败'); }
+        finally { actBtn.disabled = false; actBtn.textContent = '💧 添加水印'; }
+      });
+
+      updatePreview();
+    })();
+  </script>
+</body>
+</html>

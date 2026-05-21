@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Sitemap: https://pdf-tools.cn/sitemap.xml
+
+# 禁止爬取 API 路由和下载目录
+Disallow: /api/
+Disallow: /download/
+Disallow: /uploads/
+
+# 爬取间隔建议
+Crawl-delay: 10

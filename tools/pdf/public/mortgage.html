@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>房贷计算器 - 等额本息/等额本金 | 工具大全</title>
+  <link rel="stylesheet" href="/styles/common.css">
+  <style>
+    .calc-form { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--text-muted); }
+    .form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; outline: none; transition: border-color 0.15s; background: var(--card-bg); }
+    .form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+    .form-row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .form-row .fg { flex: 1; min-width: 120px; }
+    .form-hint { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .btn-row { margin-top: 14px; display: flex; gap: 10px; }
+    .btn-row button { padding: 12px 32px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+    .btn-calc { background: var(--primary); color: white; flex: 1; }
+    .btn-calc:hover { background: var(--primary-dark); }
+    .btn-reset { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border) !important; }
+    .btn-reset:hover { border-color: var(--text-muted); }
+
+    .result-box { margin-top: 16px; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; background: var(--card-bg); box-shadow: var(--shadow); display: none; }
+    .result-box.show { display: block; }
+    .r-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+    .r-row:last-child { border-bottom: none; }
+    .r-row .label { color: var(--text-muted); }
+    .r-row .value { font-weight: 600; }
+    .r-row.highlight { background: #fefce8; margin: 0 -16px; padding: 8px 16px; border-radius: 8px; }
+    .r-row.highlight .value { color: var(--primary); font-size: 16px; }
+    .r-row.highlight .label { color: var(--text); font-weight: 600; }
+
+    .tool-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tt-tab { flex: 1; padding: 10px; border: 2px solid var(--border); border-radius: 12px; text-align: center; cursor: pointer; font-size: 14px; font-weight: 600; transition: all 0.15s; background: var(--card-bg); }
+    .tt-tab.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+    .tt-tab:hover { border-color: var(--primary); }
+
+    .alert { padding: 12px 16px; border-radius: 10px; font-size: 14px; margin-top: 10px; display: none; }
+    .alert.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; display: block; }
+
+    .schedule-wrap { max-height: 400px; overflow-y: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; }
+    .schedule-wrap table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .schedule-wrap th { background: var(--bg); position: sticky; top: 0; padding: 8px; text-align: left; border-bottom: 1px solid var(--border); font-weight: 600; }
+    .schedule-wrap td { padding: 6px 8px; border-bottom: 1px solid #f0f0f0; }
+    .schedule-wrap tr:hover td { background: #f9fafb; }
+    .schedule-toggle { font-size: 13px; color: var(--primary); cursor: pointer; user-select: none; margin-top: 8px; display: inline-block; }
+    .schedule-toggle:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="page-top">
+    <a href="/" class="back-link">← 返回首页</a>
+    <div class="page-title"><span class="page-icon">🏠</span><h1>房贷计算器</h1></div>
+    <p class="page-desc">等额本息 / 等额本金，计算月供、利息总额</p>
+  </div>
+
+  <div class="tool-tabs">
+    <div class="tt-tab active" onclick="switchTab('debx')" id="tab-debx">等额本息</div>
+    <div class="tt-tab" onclick="switchTab('debj')" id="tab-debj">等额本金</div>
+  </div>
+
+  <div class="calc-form">
+    <div class="form-row">
+      <div class="fg form-group">
+        <label>贷款总额</label>
+        <input type="number" id="amount" value="1000000" min="1" step="10000">
+        <div class="form-hint">元</div>
+      </div>
+      <div class="fg form-group">
+        <label>年利率</label>
+        <input type="number" id="rate" value="3.85" min="0.1" step="0.05">
+        <div class="form-hint">%</div>
+      </div>
+      <div class="fg form-group">
+        <label>贷款期限</label>
+        <input type="number" id="years" value="30" min="1" max="50" step="1">
+        <div class="form-hint">年</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-calc" onclick="calc()">计算</button>
+      <button class="btn-reset" onclick="resetForm()">清空</button>
+    </div>
+  </div>
+
+  <div class="alert" id="alert"></div>
+
+  <!-- 等额本息结果 -->
+  <div class="result-box" id="result-debx">
+    <div class="r-row highlight"><span class="label">💳 每月月供</span><span class="value" id="debx-monthly">-</span></div>
+    <div class="r-row"><span class="label">💰 还款总额</span><span class="value" id="debx-total">-</span></div>
+    <div class="r-row"><span class="label">📈 利息总额</span><span class="value" id="debx-interest">-</span></div>
+    <div class="r-row"><span class="label">📅 还款月数</span><span class="value" id="debx-months">-</span></div>
+    <div style="margin-top:10px;">
+      <span class="schedule-toggle" onclick="toggleSchedule('debx')">📋 查看还款明细 ▾</span>
+      <div class="schedule-wrap" id="schedule-debx" style="display:none;"><table id="debx-tbl"></table></div>
+    </div>
+  </div>
+
+  <!-- 等额本金结果 -->
+  <div class="result-box" id="result-debj" style="display:none;">
+    <div class="r-row highlight"><span class="label">💳 首月月供</span><span class="value" id="debj-first">-</span></div>
+    <div class="r-row"><span class="label">📉 每月递减</span><span class="value" id="debj-decrease">-</span></div>
+    <div class="r-row"><span class="label">💰 还款总额</span><span class="value" id="debj-total">-</span></div>
+    <div class="r-row"><span class="label">📈 利息总额</span><span class="value" id="debj-interest">-</span></div>
+    <div class="r-row"><span class="label">📅 还款月数</span><span class="value" id="debj-months">-</span></div>
+    <div style="margin-top:10px;">
+      <span class="schedule-toggle" onclick="toggleSchedule('debj')">📋 查看还款明细 ▾</span>
+      <div class="schedule-wrap" id="schedule-debj" style="display:none;"><table id="debj-tbl"></table></div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;padding:16px;background:#f8fafc;border-radius:12px;font-size:13px;color:#94a3b8;line-height:1.6;">
+    <strong>💡 说明：</strong><br>
+    · 等额本息：每月还款金额相同，前期还息多还本少<br>
+    · 等额本金：每月还本相同，还款逐月递减，总利息更少<br>
+    · 商业贷款基准利率：1年期3.1%，5年以上3.85%（2026年参考）
+  </div>
+</div>
+
+<script>
+let currentTab = 'debx';
+
+function $(id) { return document.getElementById(id); }
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tt-tab').forEach(t => t.classList.remove('active'));
+  $('tab-' + tab).classList.add('active');
+  $('result-debx').style.display = tab === 'debx' ? 'block' : 'none';
+  $('result-debj').style.display = tab === 'debj' ? 'block' : 'none';
+  calc();
+}
+
+function calc() {
+  const amount = parseFloat($('amount').value);
+  const rate = parseFloat($('rate').value);
+  const years = parseFloat($('years').value);
+
+  if (!amount || amount <= 0) { showErr('请输入贷款总额'); return; }
+  if (!rate || rate <= 0) { showErr('请输入年利率'); return; }
+  if (!years || years <= 0) { showErr('请输入贷款期限'); return; }
+  hideErr();
+
+  const months = years * 12;
+  const monthRate = rate / 100 / 12;
+
+  if (currentTab === 'debx') {
+    // 等额本息
+    const monthly = amount * monthRate * Math.pow(1 + monthRate, months) / (Math.pow(1 + monthRate, months) - 1);
+    const total = monthly * months;
+    const interest = total - amount;
+
+    $('debx-monthly').textContent = '¥ ' + monthly.toFixed(2);
+    $('debx-total').textContent = '¥ ' + total.toFixed(2);
+    $('debx-interest').textContent = '¥ ' + interest.toFixed(2);
+    $('debx-months').textContent = months + ' 个月 (' + years + ' 年)';
+    $('result-debx').classList.add('show');
+
+    // 还款明细
+    let tbl = $('debx-tbl');
+    tbl.innerHTML = '<tr><th>期数</th><th>月供</th><th>本金</th><th>利息</th><th>剩余本金</th></tr>';
+    let remain = amount;
+    for (let i = 1; i <= months; i++) {
+      const int = remain * monthRate;
+      const principal = monthly - int;
+      remain -= principal;
+      if (i <= 12 || i > months - 2 || i % 60 === 0) {
+        const tr = tbl.insertRow();
+        tr.innerHTML = '<td>' + i + '/' + months + '</td><td>' + monthly.toFixed(2) + '</td><td>' + principal.toFixed(2) + '</td><td>' + int.toFixed(2) + '</td><td>' + Math.max(0, remain).toFixed(2) + '</td>';
+      }
+    }
+  } else {
+    // 等额本金
+    const principalPer = amount / months;
+    let total = 0;
+    let firstMonthly = 0;
+    let decrease = 0;
+
+    let tbl = $('debj-tbl');
+    tbl.innerHTML = '<tr><th>期数</th><th>月供</th><th>本金</th><th>利息</th><th>剩余本金</th></tr>';
+
+    let remain = amount;
+    for (let i = 1; i <= months; i++) {
+      const int = remain * monthRate;
+      const monthly = principalPer + int;
+      total += monthly;
+      remain -= principalPer;
+      if (i === 1) firstMonthly = monthly;
+      if (i === 2) decrease = firstMonthly - monthly;
+      if (i <= 12 || i > months - 2 || i % 60 === 0) {
+        const tr = tbl.insertRow();
+        tr.innerHTML = '<td>' + i + '/' + months + '</td><td>' + monthly.toFixed(2) + '</td><td>' + principalPer.toFixed(2) + '</td><td>' + int.toFixed(2) + '</td><td>' + Math.max(0, remain).toFixed(2) + '</td>';
+      }
+    }
+    const interest = total - amount;
+
+    $('debj-first').textContent = '¥ ' + firstMonthly.toFixed(2);
+    $('debj-decrease').textContent = '¥ ' + decrease.toFixed(2) + ' / 月';
+    $('debj-total').textContent = '¥ ' + total.toFixed(2);
+    $('debj-interest').textContent = '¥ ' + interest.toFixed(2);
+    $('debj-months').textContent = months + ' 个月 (' + years + ' 年)';
+    $('result-debj').classList.add('show');
+  }
+}
+
+function toggleSchedule(tab) {
+  const el = $('schedule-' + tab);
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function resetForm() {
+  $('amount').value = '1000000';
+  $('rate').value = '3.85';
+  $('years').value = '30';
+  $('result-debx').classList.remove('show');
+  $('result-debj').classList.remove('show');
+  hideErr();
+}
+
+function showErr(msg) { const e = $('alert'); e.textContent = msg; e.className = 'alert error'; }
+function hideErr() { $('alert').className = 'alert'; }
+
+calc();
+</script>
+</body>
+</html>

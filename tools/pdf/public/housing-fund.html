@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>公积金贷款计算器 - 工具大全</title>
+  <link rel="stylesheet" href="/styles/common.css">
+  <style>
+    .calc-form { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--text-muted); }
+    .form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; outline: none; transition: border-color 0.15s; background: var(--card-bg); }
+    .form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+    .form-row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .form-row .fg { flex: 1; min-width: 120px; }
+    .form-hint { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .btn-row { margin-top: 14px; display: flex; gap: 10px; }
+    .btn-row button { padding: 12px 32px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+    .btn-calc { background: var(--primary); color: white; flex: 1; }
+    .btn-calc:hover { background: var(--primary-dark); }
+    .btn-reset { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border) !important; }
+
+    .result-box { margin-top: 16px; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; background: var(--card-bg); box-shadow: var(--shadow); display: none; }
+    .result-box.show { display: block; }
+    .r-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+    .r-row:last-child { border-bottom: none; }
+    .r-row .label { color: var(--text-muted); }
+    .r-row .value { font-weight: 600; }
+    .r-row.highlight { background: #fefce8; margin: 0 -16px; padding: 8px 16px; border-radius: 8px; }
+    .r-row.highlight .value { color: var(--primary); font-size: 16px; }
+    .r-row.highlight .label { color: var(--text); font-weight: 600; }
+
+    .alert { padding: 12px 16px; border-radius: 10px; font-size: 14px; margin-top: 10px; display: none; }
+    .alert.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; display: block; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="page-top">
+    <a href="/" class="back-link">← 返回首页</a>
+    <div class="page-title"><span class="page-icon">🏦</span><h1>公积金贷款计算器</h1></div>
+    <p class="page-desc">住房公积金贷款额度、月供、利息快速计算</p>
+  </div>
+
+  <div class="calc-form">
+    <div class="form-row">
+      <div class="fg form-group">
+        <label>公积金月缴额</label>
+        <input type="number" id="monthly" value="2000" min="0" step="100">
+        <div class="form-hint">个人+公司 合计（元/月）</div>
+      </div>
+      <div class="fg form-group">
+        <label>账户余额</label>
+        <input type="number" id="balance" value="50000" min="0" step="5000">
+        <div class="form-hint">当前公积金账户余额（元）</div>
+      </div>
+      <div class="fg form-group">
+        <label>已连续缴存</label>
+        <input type="number" id="months" value="24" min="1" step="6">
+        <div class="form-hint">月数</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="fg form-group">
+        <label>购房总价</label>
+        <input type="number" id="price" value="2000000" min="0" step="100000">
+        <div class="form-hint">元</div>
+      </div>
+      <div class="fg form-group">
+        <label>贷款年限</label>
+        <select id="years">
+          <option value="5">5年</option>
+          <option value="10">10年</option>
+          <option value="15">15年</option>
+          <option value="20" selected>20年</option>
+          <option value="25">25年</option>
+          <option value="30">30年</option>
+        </select>
+      </div>
+      <div class="fg form-group">
+        <label>首套房</label>
+        <select id="firstTime">
+          <option value="yes">是（首付20%）</option>
+          <option value="no">否（首付30%）</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-calc" onclick="calc()">计算</button>
+      <button class="btn-reset" onclick="resetForm()">清空</button>
+    </div>
+  </div>
+
+  <div class="alert" id="alert"></div>
+
+  <div class="result-box" id="result">
+    <div class="r-row highlight"><span class="label">💰 可贷额度</span><span class="value" id="rLoan">-</span></div>
+    <div class="r-row"><span class="label">💳 月供（等额本息）</span><span class="value" id="rMonthly">-</span></div>
+    <div class="r-row"><span class="label">📈 利息总额</span><span class="value" id="rInterest">-</span></div>
+    <div class="r-row"><span class="label">📊 首付金额</span><span class="value" id="rDownpay">-</span></div>
+    <div class="r-row"><span class="label">📅 还款月数</span><span class="value" id="rMonths">-</span></div>
+    <div class="r-row" style="border:none;padding-top:10px;">
+      <span class="label" style="font-size:12px;color:#aaa;">公积金贷款利率：5年以下 2.35%，5年以上 2.85%（2026年参考）</span>
+      <span class="value"></span>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;padding:16px;background:#f8fafc;border-radius:12px;font-size:13px;color:#94a3b8;line-height:1.6;">
+    <strong>💡 说明：</strong><br>
+    · 贷款额度受以下因素限制：<br>
+    &nbsp;&nbsp;① 账户余额 × 倍数（一般15-20倍）<br>
+    &nbsp;&nbsp;② 月缴额可贷额度（月供不超过缴存基数的50%）<br>
+    &nbsp;&nbsp;③ 当地最高限额（单人最高60万，夫妻最高120万）<br>
+    · 首套房首付最低20%，二套房最低30%<br>
+    · 公积金贷款利率远低于商业贷款
+  </div>
+</div>
+
+<script>
+function $(id) { return document.getElementById(id); }
+
+function calc() {
+  const monthly = parseFloat($('monthly').value);
+  const balance = parseFloat($('balance').value);
+  const contMonths = parseInt($('months').value);
+  const price = parseFloat($('price').value);
+  const years = parseInt($('years').value);
+  const firstTime = $('firstTime').value;
+
+  if (isNaN(monthly) || monthly <= 0) { showErr('请输入公积金月缴额'); return; }
+  if (isNaN(balance) || balance < 0) { showErr('请输入账户余额'); return; }
+  if (isNaN(contMonths) || contMonths < 1) { showErr('请输入连续缴存月数'); return; }
+  if (isNaN(price) || price <= 0) { showErr('请输入购房总价'); return; }
+  hideErr();
+
+  // 公积金贷款利率
+  const rate = years <= 5 ? 2.35 : 2.85;
+  const monthRate = rate / 100 / 12;
+  const months = years * 12;
+
+  // 计算可贷额度（简化）
+
+  // 1. 余额倍数法（按15倍算，比较保守）
+  const loanByBalance = balance * 15;
+
+  // 2. 月缴额法
+  // 月缴额可推算缴存基数 = 月缴额 / (个人比例+公司比例) ≈ 月缴额 / 0.24
+  const base = monthly / 0.24;
+  // 月供不超过缴存基数50%
+  const maxMonthly = base * 0.5;
+  // 反推贷款额
+  const loanByMonthly = maxMonthly * (Math.pow(1 + monthRate, months) - 1) / (monthRate * Math.pow(1 + monthRate, months));
+
+  // 3. 连续缴存要求（至少6个月）
+  const loanByTime = contMonths >= 6 ? Infinity : 0;
+
+  // 4. 最高限额（单人60万，这里保守取50万）
+  const maxLimit = 600000;
+
+  let loanAmount = Math.min(loanByBalance, loanByMonthly, loanByTime, maxLimit);
+
+  // 5. 首付约束
+  const downpayRate = firstTime === 'yes' ? 0.2 : 0.3;
+  const maxLoanByPrice = price * (1 - downpayRate);
+  loanAmount = Math.min(loanAmount, maxLoanByPrice);
+
+  // 取整到千
+  loanAmount = Math.floor(loanAmount / 1000) * 1000;
+
+  if (loanAmount <= 0) {
+    showErr('根据当前条件暂无可贷额度，建议提高缴存或增加账户余额');
+    return;
+  }
+
+  // 计算月供
+  const monthlyPay = loanAmount * monthRate * Math.pow(1 + monthRate, months) / (Math.pow(1 + monthRate, months) - 1);
+  const totalPay = monthlyPay * months;
+  const interest = Math.max(0, totalPay - loanAmount);
+
+  const downpay = price * downpayRate;
+
+  $('rLoan').textContent = '¥ ' + loanAmount.toLocaleString();
+  $('rMonthly').textContent = '¥ ' + monthlyPay.toFixed(2);
+  $('rInterest').textContent = '¥ ' + interest.toFixed(2);
+  $('rDownpay').textContent = '¥ ' + downpay.toLocaleString() + '（' + (downpayRate * 100) + '%）';
+  $('rMonths').textContent = months + ' 个月 (' + years + ' 年)';
+  $('result').classList.add('show');
+}
+
+function resetForm() {
+  $('monthly').value = '2000';
+  $('balance').value = '50000';
+  $('months').value = '24';
+  $('price').value = '2000000';
+  $('years').value = '20';
+  $('firstTime').value = 'yes';
+  $('result').classList.remove('show');
+  hideErr();
+}
+
+function showErr(msg) { const e = $('alert'); e.textContent = msg; e.className = 'alert error'; }
+function hideErr() { $('alert').className = 'alert'; }
+</script>
+</body>
+</html>

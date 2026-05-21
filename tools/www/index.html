@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工具大全 - 免费在线工具集</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f4f6f9; color: #1a1a2e; min-height: 100vh; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 30px 16px; }
+
+/* 头部 */
+.hero { text-align: center; margin-bottom: 36px; }
+.hero h1 { font-size: 38px; font-weight: 800; background: linear-gradient(135deg, #6366f1, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hero p { color: #6b7280; margin-top: 8px; font-size: 15px; letter-spacing: 0.3px; }
+
+/* 分类区块 */
+.cat { margin-bottom: 32px; }
+.cat-title { font-size: 18px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.cat-title .badge { font-size: 12px; background: #e5e7eb; color: #6b7280; padding: 2px 10px; border-radius: 8px; font-weight: 500; }
+
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 820px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 520px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+
+.card {
+  background: #fff; border-radius: 12px; padding: 20px 12px; text-align: center;
+  text-decoration: none; color: inherit; display: block;
+  border: 1px solid #eef0f4; transition: all .15s;
+}
+.card:hover { border-color: #6366f1; box-shadow: 0 4px 12px rgba(99,102,241,0.1); transform: translateY(-2px); }
+.card .ic { font-size: 32px; margin-bottom: 6px; line-height: 1.2; }
+.card .nm { font-size: 14px; font-weight: 600; }
+.card .dc { font-size: 12px; color: #9ca3af; margin-top: 3px; line-height: 1.3; }
+.card .tg { display: inline-block; font-size: 10px; padding: 1px 8px; border-radius: 6px; margin-top: 6px; font-weight: 500; }
+.tg-on { background: #d1fae5; color: #059669; }
+.tg-soon { background: #fef3c7; color: #d97706; }
+.tg-plan { background: #f3f4f6; color: #9ca3af; }
+
+.card.future { opacity: .55; }
+.card.future:hover { opacity: .75; border-color: #d1d5db; }
+
+.foot { text-align: center; padding: 36px 0 20px; color: #b0b0c0; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+  <h1>🧰 工具大全</h1>
+  <p>免费在线工具集合 · 无需注册 · 即开即用 · 持续更新中</p>
+</div>
+
+<div class="cat">
+  <div class="cat-title">📄 PDF 工具 <span class="badge">8 个工具 · 已上线</span></div>
+  <div class="cards">
+    <a class="card" href="http://120.26.244.175:3456/compress"><div class="ic">🗜️</div><div class="nm">PDF 压缩</div><div class="dc">减小 PDF 文件大小</div><span class="tg tg-on">在线</span></a>
+    <a class="card" href="http://120.26.244.175:3456/merge"><div class="ic">📑</div><div class="nm">PDF 合并</div><div class="dc">多个 PDF 合为一个</div><span class="tg tg-on">在线</span></a>
+    <a class="card" href="http://120.26.244.175:3456/split"><div class="ic">✂️</div><div class="nm">PDF 拆分</div><div class="dc">按页拆分 PDF</div><span class="tg tg-on">在线</span></a>
+    <a class="card" href="http://120.26.244.175:3456/toimage"><div class="ic">🖼️</div><div class="nm">PDF 转图片</div><div class="dc">每页转为 JPG/PNG</div><span class="tg tg-on">在线</span></a>
+    <a class="card" href="http://120.26.244.175:3456/convert"><div class="ic">🔄</div><div class="nm">格式互转</div><div class="dc">JPG ↔ PDF 互转</div><span class="tg tg-on">在线</span></a>
+    <a class="card" href="http://120.26.244.175:3456/encrypt"><div class="ic">🔒</div><div class="nm">加密/解密</div><div class="dc">设置或移除密码</div><span class="tg tg-on">在线</span></a>
+    <a class="card" href="http://120.26.244.175:3456/watermark"><div class="ic">💧</div><div class="nm">添加水印</div><div class="dc">文字水印全覆盖</div><span class="tg tg-on">在线</span></a>
+    <a class="card" href="http://120.26.244.175:3456/sign"><div class="ic">✍️</div><div class="nm">电子签名</div><div class="dc">嵌入签名图片</div><span class="tg tg-on">在线</span></a>
+  </div>
+</div>
+
+<div class="cat">
+  <div class="cat-title">🖼️ 图片工具 <span class="badge">开发中</span></div>
+  <div class="cards">
+    <div class="card future"><div class="ic">📐</div><div class="nm">图片压缩</div><div class="dc">减小图片体积</div><span class="tg tg-soon">即将上线</span></div>
+    <div class="card future"><div class="ic">🔄</div><div class="nm">格式转换</div><div class="dc">JPG/PNG/WebP 互转</div><span class="tg tg-soon">即将上线</span></div>
+    <div class="card future"><div class="ic">✂️</div><div class="nm">裁剪缩放</div><div class="dc">调整图片尺寸</div><span class="tg tg-plan">规划中</span></div>
+    <div class="card future"><div class="ic">🎨</div><div class="nm">在线抠图</div><div class="dc">移除图片背景</div><span class="tg tg-plan">规划中</span></div>
+  </div>
+</div>
+
+<div class="cat">
+  <div class="cat-title">🎬 音视频工具 <span class="badge">规划中</span></div>
+  <div class="cards">
+    <div class="card future"><div class="ic">🎞️</div><div class="nm">视频转 GIF</div><div class="dc">截取片段转动图</div><span class="tg tg-plan">规划中</span></div>
+    <div class="card future"><div class="ic">🎵</div><div class="nm">音频提取</div><div class="dc">从视频中提取音频</div><span class="tg tg-plan">规划中</span></div>
+    <div class="card future"><div class="ic">✂️</div><div class="nm">视频裁剪</div><div class="dc">截取视频片段</div><span class="tg tg-plan">规划中</span></div>
+    <div class="card future"><div class="ic">📹</div><div class="nm">视频压缩</div><div class="dc">减小视频体积</div><span class="tg tg-plan">规划中</span></div>
+  </div>
+</div>
+
+<div class="cat">
+  <div class="cat-title">🔧 开发工具 <span class="badge">规划中</span></div>
+  <div class="cards">
+    <div class="card future"><div class="ic">{ }</div><div class="nm">JSON 格式化</div><div class="dc">美化/压缩/校验</div><span class="tg tg-plan">规划中</span></div>
+    <div class="card future"><div class="ic">🔤</div><div class="nm">Base64 编解码</div><div class="dc">字符串/文件互转</div><span class="tg tg-plan">规划中</span></div>
+    <div class="card future"><div class="ic">🌐</div><div class="nm">URL 编解码</div><div class="dc">编码/解码网址</div><span class="tg tg-plan">规划中</span></div>
+    <div class="card future"><div class="ic">⌨️</div><div class="nm">正则测试</div><div class="dc">在线正则表达式</div><span class="tg tg-plan">规划中</span></div>
+  </div>
+</div>
+
+<div class="foot">🧰 工具大全 · 持续开发中</div>
+
+</div>
+</body>
+</html>

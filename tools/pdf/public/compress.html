@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PDF 压缩 - PDF 工具箱</title>
+  <link rel="stylesheet" href="/styles/common.css">
+  <style>
+    .upload-area {
+      background: var(--card-bg);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow);
+      position: relative;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .upload-area.dragover { border-color: var(--primary); background: var(--primary-light); }
+    .upload-area.has-file { border-style: solid; border-color: var(--primary); padding: 20px 16px; min-height: auto; }
+    .upload-area .icon { font-size: 48px; margin-bottom: 10px; display: block; line-height: 1; }
+    .upload-area .title { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+    .upload-area .hint { color: var(--text-muted); font-size: 13px; }
+
+    .upload-btn {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 12px 32px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .upload-btn:active { background: var(--primary-dark); }
+    @media (min-width: 601px) {
+      .upload-area { padding: 56px 40px; min-height: 220px; }
+      .upload-area:hover { border-color: var(--primary); background: var(--primary-light); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+      .upload-area .icon { font-size: 56px; }
+      .upload-area .title { font-size: 20px; }
+      .upload-btn:hover { background: var(--primary-dark); }
+    }
+
+    .file-card {
+      display: none;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-top: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .file-card.show { display: flex; align-items: center; gap: 10px; }
+    .file-card .fi-icon { font-size: 28px; flex-shrink: 0; }
+    .file-card .fi-detail { flex: 1; min-width: 0; }
+    .file-card .fi-detail .name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-card .fi-detail .size { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+    .file-card .change-btn { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 6px 14px; font-size: 13px; color: var(--text-muted); cursor: pointer; flex-shrink: 0; }
+
+    .quality-card {
+      display: none;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-top: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .quality-card.show { display: block; }
+    .quality-card .ql-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .quality-card .ql-row .ql-label { font-weight: 600; font-size: 14px; }
+    .quality-card .ql-row .ql-value { font-size: 18px; font-weight: 700; color: var(--primary); }
+    .quality-card input[type=range] {
+      width: 100%; height: 6px; -webkit-appearance: none; appearance: none;
+      border-radius: 3px;
+      background: linear-gradient(to right, #f87171 0%, #fbbf24 30%, #22c55e 70%, #22c55e 100%);
+      outline: none;
+    }
+    .quality-card input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); cursor: pointer; border: 3px solid white; box-shadow: 0 2px 8px rgba(99,102,241,0.35); }
+    .quality-card input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); cursor: pointer; border: 3px solid white; }
+    .quality-card .ql-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+    .quality-card .ql-desc {
+      margin-top: 10px; padding: 8px 12px; background: #f1f5f9; border-radius: 10px;
+      font-size: 13px; color: var(--text-muted); line-height: 1.5;
+    }
+    .quality-card .ql-desc strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="page-top">
+      <a href="/" class="back-link">← 返回首页</a>
+      <div class="page-title">
+        <span class="page-icon">📦</span>
+        <h1>PDF 压缩</h1>
+      </div>
+      <p class="page-desc">减小 PDF 文件体积，方便传输和存储</p>
+    </div>
+
+    <div class="upload-area" id="uploadArea">
+      <span class="icon" id="uaIcon">📂</span>
+      <div class="title" id="uaTitle">选择或拖拽 PDF 文件</div>
+      <div class="hint" id="uaHint">支持最大 200MB</div>
+      <button class="upload-btn" id="uaBtn">选择文件</button>
+    </div>
+    <input type="file" id="fileInput" accept=".pdf,application/pdf">
+
+    <div class="file-card" id="fileCard">
+      <span class="fi-icon">📄</span>
+      <div class="fi-detail">
+        <div class="name" id="fileName">文件名.pdf</div>
+        <div class="size" id="fileSize">大小: 0 MB</div>
+      </div>
+      <button class="change-btn" id="changeBtn">更换</button>
+    </div>
+
+    <div class="quality-card" id="qualityCard">
+      <div class="ql-row">
+        <span class="ql-label">压缩质量</span>
+        <span class="ql-value" id="qlValue">40%</span>
+      </div>
+      <input type="range" id="qlSlider" min="10" max="98" value="40" step="1">
+      <div class="ql-labels">
+        <span>最小体积</span>
+        <span>平衡</span>
+        <span>最佳画质</span>
+      </div>
+      <div class="ql-desc" id="qlDesc">40% — 中等压缩，体积明显缩小</div>
+    </div>
+
+    <button class="big-btn" id="actionBtn">🚀 开始压缩</button>
+
+    <div class="progress-card" id="progressCard">
+      <div class="p-row">
+        <span id="pLabel">正在处理...</span>
+        <span id="pPercent">0%</span>
+      </div>
+      <div class="progress-bar"><div class="fill" id="pFill"></div></div>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="r-icon">✅</div>
+      <div class="r-title">压缩完成！</div>
+      <div class="r-stats">
+        <div class="s-item"><div class="num" id="rOrig">0 MB</div><div class="label">原始</div></div>
+        <div class="s-item"><div class="num green" id="rComp">0 MB</div><div class="label">压缩后</div></div>
+        <div class="s-item"><div class="num big" id="rRatio">-0%</div><div class="label">缩小</div></div>
+      </div>
+      <a class="d-btn" id="dBtn" href="#">📥 下载压缩文件</a><br>
+      <button class="again-btn" id="againBtn">🔄 压缩另一个文件</button>
+    </div>
+
+    <div class="error-card" id="errorCard">
+      <div class="e-title">❌ 出错了</div>
+      <div class="e-detail" id="eDetail">未知错误</div>
+      <button class="e-btn" id="eBtn">🔄 重新尝试</button>
+    </div>
+
+    <div class="tips">
+      <strong>💡 提示：</strong><br>
+      · 图片/扫描件多的 PDF，压缩效果最好，可达 50-90%<br>
+      · 纯文字 PDF 本身已很小，压缩空间有限<br>
+      · 文件不上传任何第三方，压缩完 10 分钟后自动删除<br>
+      · 免费使用，最大支持 200MB
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const $ = id => document.getElementById(id);
+      const uploadArea = $('uploadArea'), uaIcon = $('uaIcon'), uaTitle = $('uaTitle'), uaHint = $('uaHint'), uaBtn = $('uaBtn');
+      const fileInput = $('fileInput');
+      const fileCard = $('fileCard'), fileName = $('fileName'), fileSize = $('fileSize'), changeBtn = $('changeBtn');
+      const qualityCard = $('qualityCard'), qlSlider = $('qlSlider'), qlValue = $('qlValue'), qlDesc = $('qlDesc');
+      const actionBtn = $('actionBtn');
+      const progressCard = $('progressCard'), pLabel = $('pLabel'), pPercent = $('pPercent'), pFill = $('pFill');
+      const resultCard = $('resultCard'), rOrig = $('rOrig'), rComp = $('rComp'), rRatio = $('rRatio'), dBtn = $('dBtn'), againBtn = $('againBtn');
+      const errorCard = $('errorCard'), eDetail = $('eDetail'), eBtn = $('eBtn');
+
+      let selectedFile = null;
+
+      function fmtSize(bytes) {
+        if (bytes < 1024) return bytes + 'B';
+        if (bytes < 1048576) return (bytes/1024).toFixed(1)+'KB';
+        return (bytes/1048576).toFixed(2)+'MB';
+      }
+
+      function updQuality() {
+        const v = qlSlider.value;
+        qlValue.textContent = v + '%';
+        let desc = {
+          10:'10 — 极限压缩，文件极小',15:'15 — 强烈压缩',20:'20 — 大力压缩',25:'25 — 清晰压缩',
+          30:'30 — 推荐平衡',40:'40 — 中等压缩',50:'50 — 良好压缩',60:'60 — 高画质',
+          70:'70 — 优秀画质',80:'80 — 极优画质',90:'90 — 接近无损'
+        }[v] || v + '%';
+        if (selectedFile) {
+          const est = 0.25 + (v/100) * 0.65;
+          desc += '  → 预计 <strong>' + fmtSize(selectedFile.size * est) + '</strong>';
+        }
+        qlDesc.innerHTML = desc;
+      }
+      qlSlider.addEventListener('input', updQuality);
+
+      function pickFile(file) {
+        if (!file) return;
+        if (file.type !== 'application/pdf') { showError('请选择 PDF 文件'); return; }
+        if (file.size > 200*1024*1024) { showError('文件不能超过 200MB'); return; }
+        selectedFile = file;
+        fileName.textContent = file.name;
+        fileSize.textContent = '大小: ' + fmtSize(file.size);
+        uploadArea.classList.add('has-file');
+        uaIcon.textContent = '📄';
+        uaTitle.innerHTML = file.name;
+        uaHint.textContent = fmtSize(file.size);
+        uaBtn.style.display = 'none';
+        fileCard.classList.add('show');
+        qualityCard.classList.add('show');
+        actionBtn.classList.add('show');
+        resultCard.classList.remove('show');
+        errorCard.classList.remove('show');
+        progressCard.classList.remove('show');
+        updQuality();
+      }
+
+      uploadArea.addEventListener('click', () => fileInput.click());
+      uaBtn.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+      changeBtn.addEventListener('click', () => fileInput.click());
+      uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+      uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+      uploadArea.addEventListener('drop', e => {
+        e.preventDefault(); uploadArea.classList.remove('dragover');
+        if (e.dataTransfer.files.length) pickFile(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener('change', () => { if (fileInput.files.length) pickFile(fileInput.files[0]); });
+
+      function showProg(txt, pct) { progressCard.classList.add('show'); pLabel.textContent = txt; pPercent.textContent = pct + '%'; pFill.style.width = pct + '%'; }
+      function showResult(orig, comp, url) {
+        progressCard.classList.remove('show'); resultCard.classList.add('show');
+        rOrig.textContent = fmtSize(orig); rComp.textContent = fmtSize(comp);
+        const r = ((1 - comp/orig)*100).toFixed(1);
+        rRatio.textContent = '-' + r + '%';
+        rRatio.style.color = r > 30 ? '#22c55e' : r > 10 ? '#fbbf24' : '#ef4444';
+        dBtn.href = url;
+      }
+      function showError(msg) { errorCard.classList.add('show'); eDetail.textContent = msg; progressCard.classList.remove('show'); resultCard.classList.remove('show'); }
+      function resetFile() {
+        selectedFile = null; fileInput.value = '';
+        uploadArea.classList.remove('has-file'); uaIcon.textContent = '📂'; uaTitle.innerHTML = '选择或拖拽 PDF 文件';
+        uaHint.textContent = '支持最大 200MB'; uaBtn.style.display = 'inline-block';
+        fileCard.classList.remove('show'); qualityCard.classList.remove('show');
+        actionBtn.classList.remove('show'); resultCard.classList.remove('show');
+        errorCard.classList.remove('show'); progressCard.classList.remove('show');
+      }
+      againBtn.addEventListener('click', resetFile);
+      eBtn.addEventListener('click', resetFile);
+
+      actionBtn.addEventListener('click', async () => {
+        if (!selectedFile) return;
+        actionBtn.disabled = true; actionBtn.textContent = '⏳ 压缩中...';
+        showProg('正在处理...', 5);
+        const fd = new FormData();
+        fd.append('pdf', selectedFile);
+        fd.append('quality', qlSlider.value);
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.upload.addEventListener('progress', e => { if (e.lengthComputable) showProg('正在上传...', Math.round((e.loaded/e.total)*60)); });
+          const resp = await new Promise((resolve, reject) => {
+            xhr.open('POST', '/api/compress'); xhr.timeout = 600000;
+            xhr.onload = () => { if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText)); else try { reject(new Error(JSON.parse(xhr.responseText).error || '服务器错误')); } catch(e) { reject(new Error('服务器错误 ('+xhr.status+')')); } };
+            xhr.onerror = () => reject(new Error('网络错误')); xhr.ontimeout = () => reject(new Error('上传超时'));
+            xhr.send(fd);
+          });
+          showProg('处理完成！', 100);
+          await new Promise(r => setTimeout(r, 300));
+          showResult(resp.originalSize, resp.compressedSize, resp.downloadUrl);
+        } catch (err) { showError(err.message || '压缩失败'); }
+        finally { actionBtn.disabled = false; actionBtn.textContent = '🚀 开始压缩'; }
+      });
+
+      updQuality();
+    })();
+  </script>
+</body>
+</html>

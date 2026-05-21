@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PDF 拆分 - PDF 工具箱</title>
+  <link rel="stylesheet" href="/styles/common.css">
+  <style>
+    .split-mode-tabs {
+      display: flex; gap: 8px; margin-bottom: 14px;
+    }
+    .split-mode-tabs .sm-tab {
+      flex: 1; padding: 10px; border: 2px solid var(--border); border-radius: 12px;
+      text-align: center; cursor: pointer; font-size: 14px; font-weight: 600;
+      transition: all 0.15s; background: var(--card-bg);
+    }
+    .split-mode-tabs .sm-tab.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+    .split-mode-tabs .sm-tab:active { transform: scale(0.97); }
+
+    .split-input { display: none; }
+    .split-input.show { display: block; }
+
+    .ranges-input-group {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; margin-top: 12px; box-shadow: var(--shadow);
+    }
+    .ranges-input-group label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+    .ranges-input-group input[type=text] {
+      width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 15px; outline: none; transition: border-color 0.15s;
+    }
+    .ranges-input-group input[type=text]:focus { border-color: var(--primary); }
+    .ranges-input-group .hint { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+    .upload-area {
+      background: var(--card-bg);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow);
+    }
+    .upload-area.dragover { border-color: var(--primary); background: var(--primary-light); }
+    .upload-area .icon { font-size: 44px; margin-bottom: 6px; display: block; }
+    .upload-area .title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+    .upload-area .hint { color: var(--text-muted); font-size: 13px; }
+    .upload-area .upload-btn { display: inline-block; margin-top: 10px; padding: 10px 28px; background: var(--primary); color: white; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
+
+    /* 拆分结果多文件展示 */
+    .multi-result {
+      margin-top: 16px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .multi-result .mr-item {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow);
+    }
+    .multi-result .mr-item .mr-icon { font-size: 22px; }
+    .multi-result .mr-item .mr-label { flex: 1; font-size: 13px; font-weight: 600; }
+    .multi-result .mr-item .mr-dl {
+      background: var(--primary); color: white; border: none; border-radius: 8px;
+      padding: 6px 16px; font-size: 13px; cursor: pointer; text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="page-top">
+      <a href="/" class="back-link">← 返回首页</a>
+      <div class="page-title">
+        <span class="page-icon">✂️</span>
+        <h1>PDF 拆分</h1>
+      </div>
+      <p class="page-desc">将 PDF 按页拆分，支持按每页拆或指定页码范围</p>
+    </div>
+
+    <div class="upload-area" id="uploadArea">
+      <span class="icon">📄</span>
+      <div class="title">选择或拖拽 PDF 文件</div>
+      <div class="hint">支持最大 200MB</div>
+      <button class="upload-btn" id="selectBtn">选择文件</button>
+    </div>
+    <input type="file" id="fileInput" accept=".pdf,application/pdf">
+
+    <div class="file-card show" id="fileCard" style="display:none;">
+      <span class="fi-icon">📄</span>
+      <div class="fi-detail">
+        <div class="name" id="fileName">文件名.pdf</div>
+        <div class="size" id="fileSize">大小: 0 MB</div>
+      </div>
+      <button class="change-btn" id="changeBtn">更换</button>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div class="split-mode-tabs">
+        <div class="sm-tab active" data-mode="pages">📄 每页拆分</div>
+        <div class="sm-tab" data-mode="ranges">📋 指定范围</div>
+      </div>
+
+      <div class="split-input show" id="pagesMode">
+        <div class="tips" style="margin-top:0;">
+          <strong>每页拆分</strong> — PDF 有多少页就拆成多少个文件，每页一个 PDF
+        </div>
+      </div>
+
+      <div class="split-input" id="rangesMode">
+        <div class="ranges-input-group">
+          <label>页码范围</label>
+          <input type="text" id="rangesInput" placeholder="例: 1-3, 5, 7-9" value="1-3">
+          <div class="hint">用逗号分隔多个范围，例如 <code>1-3, 5, 7-9</code> 会拆出三个文件</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="big-btn" id="actionBtn">✂️ 开始拆分</button>
+
+    <div class="progress-card" id="progressCard">
+      <div class="p-row"><span id="pLabel">正在处理...</span><span id="pPercent">0%</span></div>
+      <div class="progress-bar"><div class="fill" id="pFill"></div></div>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="r-icon">✅</div>
+      <div class="r-title">拆分完成！</div>
+      <div class="r-stats">
+        <div class="s-item"><div class="num" id="rTotal">0</div><div class="label">原始总页数</div></div>
+        <div class="s-item"><div class="num green" id="rFiles">0</div><div class="label">拆分文件数</div></div>
+      </div>
+      <div class="multi-result" id="multiResult"></div>
+      <button class="again-btn" id="againBtn">🔄 拆分其他文件</button>
+    </div>
+
+    <div class="error-card" id="errorCard">
+      <div class="e-title">❌ 出错了</div>
+      <div class="e-detail" id="eDetail">未知错误</div>
+      <button class="e-btn" id="eBtn">🔄 重新尝试</button>
+    </div>
+
+    <div class="tips">
+      <strong>💡 提示：</strong><br>
+      · 每页拆分适合大文件按页分割<br>
+      · 指定范围拆分可以提取需要的页面（如提取目录页）<br>
+      · 免费使用，最大支持 200MB
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const $ = id => document.getElementById(id);
+      const uploadArea = $('uploadArea'), fileInput = $('fileInput'), selectBtn = $('selectBtn');
+      const fileCard = $('fileCard'), fileName = $('fileName'), fileSize = $('fileSize'), changeBtn = $('changeBtn');
+      const tabs = document.querySelectorAll('.sm-tab');
+      const pagesMode = $('pagesMode'), rangesMode = $('rangesMode'), rangesInput = $('rangesInput');
+      const actionBtn = $('actionBtn');
+      const progressCard = $('progressCard'), pLabel = $('pLabel'), pPercent = $('pPercent'), pFill = $('pFill');
+      const resultCard = $('resultCard'), rTotal = $('rTotal'), rFiles = $('rFiles'), multiResult = $('multiResult'), againBtn = $('againBtn');
+      const errorCard = $('errorCard'), eDetail = $('eDetail'), eBtn = $('eBtn');
+
+      let selectedFile = null;
+      let splitMode = 'pages';
+
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          splitMode = tab.dataset.mode;
+          pagesMode.classList.toggle('show', splitMode === 'pages');
+          rangesMode.classList.toggle('show', splitMode === 'ranges');
+        });
+      });
+
+      function fmtSize(bytes) {
+        if (bytes < 1024) return bytes+'B';
+        if (bytes < 1048576) return (bytes/1024).toFixed(1)+'KB';
+        return (bytes/1048576).toFixed(2)+'MB';
+      }
+
+      function pickFile(file) {
+        if (!file) return;
+        if (file.type !== 'application/pdf') { showError('请选择 PDF 文件'); return; }
+        if (file.size > 200*1024*1024) { showError('文件不能超过 200MB'); return; }
+        selectedFile = file;
+        fileName.textContent = file.name;
+        fileSize.textContent = '大小: '+fmtSize(file.size);
+        fileCard.style.display = 'flex';
+        actionBtn.classList.add('show');
+        resultCard.classList.remove('show');
+        errorCard.classList.remove('show');
+        progressCard.classList.remove('show');
+      }
+
+      uploadArea.addEventListener('click', () => fileInput.click());
+      selectBtn.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+      changeBtn.addEventListener('click', () => fileInput.click());
+      uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+      uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+      uploadArea.addEventListener('drop', e => { e.preventDefault(); uploadArea.classList.remove('dragover'); if (e.dataTransfer.files.length) pickFile(e.dataTransfer.files[0]); });
+      fileInput.addEventListener('change', () => { if (fileInput.files.length) pickFile(fileInput.files[0]); });
+
+      function showProg(txt, pct) { progressCard.classList.add('show'); pLabel.textContent = txt; pPercent.textContent = pct+'%'; pFill.style.width = pct+'%'; }
+      function showError(msg) { errorCard.classList.add('show'); eDetail.textContent = msg; progressCard.classList.remove('show'); resultCard.classList.remove('show'); }
+      function resetAll() {
+        selectedFile = null; fileInput.value = '';
+        fileCard.style.display = 'none'; actionBtn.classList.remove('show');
+        resultCard.classList.remove('show'); errorCard.classList.remove('show'); progressCard.classList.remove('show');
+        multiResult.innerHTML = '';
+      }
+      againBtn.addEventListener('click', resetAll);
+      eBtn.addEventListener('click', resetAll);
+
+      actionBtn.addEventListener('click', async () => {
+        if (!selectedFile) return;
+        actionBtn.disabled = true; actionBtn.textContent = '⏳ 拆分中...';
+        showProg('正在处理...', 5);
+        const fd = new FormData();
+        fd.append('pdf', selectedFile);
+        fd.append('mode', splitMode);
+        if (splitMode === 'ranges') fd.append('ranges', rangesInput.value);
+
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.upload.addEventListener('progress', e => { if (e.lengthComputable) showProg('正在上传...', Math.round((e.loaded/e.total)*60)); });
+          const resp = await new Promise((resolve, reject) => {
+            xhr.open('POST', '/api/split'); xhr.timeout = 600000;
+            xhr.onload = () => { if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText)); else try { reject(new Error(JSON.parse(xhr.responseText).error||'服务器错误')); } catch(e) { reject(new Error('服务器错误 ('+xhr.status+')')); } };
+            xhr.onerror = () => reject(new Error('网络错误')); xhr.ontimeout = () => reject(new Error('上传超时'));
+            xhr.send(fd);
+          });
+          showProg('处理完成！', 100);
+          await new Promise(r => setTimeout(r, 300));
+          progressCard.classList.remove('show');
+          resultCard.classList.add('show');
+          rTotal.textContent = resp.totalPages;
+          rFiles.textContent = resp.files.length;
+          let html = '';
+          resp.files.forEach(f => {
+            const label = f.range ? `第 ${f.range} 页` : `第 ${f.page} 页`;
+            html += `<div class="mr-item">
+              <span class="mr-icon">📄</span>
+              <span class="mr-label">${label}</span>
+              <a class="mr-dl" href="${f.url}" download>下载</a>
+            </div>`;
+          });
+          multiResult.innerHTML = html;
+        } catch (err) { showError(err.message||'拆分失败'); }
+        finally { actionBtn.disabled = false; actionBtn.textContent = '✂️ 开始拆分'; }
+      });
+    })();
+  </script>
+</body>
+</html>

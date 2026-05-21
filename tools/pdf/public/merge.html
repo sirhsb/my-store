@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PDF 合并 - PDF 工具箱</title>
+  <link rel="stylesheet" href="/styles/common.css">
+  <style>
+    .upload-area {
+      background: var(--card-bg);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow);
+    }
+    .upload-area.dragover { border-color: var(--primary); background: var(--primary-light); }
+    .upload-area .icon { font-size: 44px; margin-bottom: 8px; display: block; }
+    .upload-area .title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+    .upload-area .hint { color: var(--text-muted); font-size: 13px; }
+    .upload-area .upload-btn { display: inline-block; margin-top: 12px; padding: 10px 28px; background: var(--primary); color: white; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+    .upload-area .upload-btn:active { background: var(--primary-dark); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="page-top">
+      <a href="/" class="back-link">← 返回首页</a>
+      <div class="page-title">
+        <span class="page-icon">📎</span>
+        <h1>PDF 合并</h1>
+      </div>
+      <p class="page-desc">将多个 PDF 文件合并为一个，自动保持原有页面顺序</p>
+    </div>
+
+    <div class="upload-area" id="uploadArea">
+      <span class="icon">📑</span>
+      <div class="title">点击选择多个 PDF 文件</div>
+      <div class="hint">支持拖拽，最多 20 个文件，单文件最大 200MB</div>
+      <button class="upload-btn" id="selectBtn">选择文件</button>
+    </div>
+    <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple>
+
+    <div class="file-list" id="fileList"></div>
+
+    <div class="tips" id="orderTip" style="display:none;">
+      <strong>📌 合并顺序：</strong>按文件名排序，如果希望自定义顺序，请在文件名前加数字前缀（如 "01-、02-"）
+    </div>
+
+    <button class="big-btn" id="actionBtn">📎 开始合并</button>
+
+    <div class="progress-card" id="progressCard">
+      <div class="p-row"><span id="pLabel">正在处理...</span><span id="pPercent">0%</span></div>
+      <div class="progress-bar"><div class="fill" id="pFill"></div></div>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="r-icon">✅</div>
+      <div class="r-title">合并完成！</div>
+      <div class="r-stats">
+        <div class="s-item"><div class="num" id="rCount">0</div><div class="label">合并文件数</div></div>
+        <div class="s-item"><div class="num green" id="rPages">0</div><div class="label">总页数</div></div>
+        <div class="s-item"><div class="num big" id="rSize">0 MB</div><div class="label">文件大小</div></div>
+      </div>
+      <a class="d-btn" id="dBtn" href="#">📥 下载合并文件</a><br>
+      <button class="again-btn" id="againBtn">🔄 合并其他文件</button>
+    </div>
+
+    <div class="error-card" id="errorCard">
+      <div class="e-title">❌ 出错了</div>
+      <div class="e-detail" id="eDetail">未知错误</div>
+      <button class="e-btn" id="eBtn">🔄 重新尝试</button>
+    </div>
+
+    <div class="tips">
+      <strong>💡 提示：</strong><br>
+      · 合并后会按文件名排序，想要控制顺序的话改文件名就行<br>
+      · 合并后的文件质量和原始文件一致<br>
+      · 免费使用，单个文件最大 200MB，最多 20 个文件
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const $ = id => document.getElementById(id);
+      const uploadArea = $('uploadArea'), fileInput = $('fileInput'), selectBtn = $('selectBtn');
+      const fileList = $('fileList'), orderTip = $('orderTip'), actionBtn = $('actionBtn');
+      const progressCard = $('progressCard'), pLabel = $('pLabel'), pPercent = $('pPercent'), pFill = $('pFill');
+      const resultCard = $('resultCard'), rCount = $('rCount'), rPages = $('rPages'), rSize = $('rSize'), dBtn = $('dBtn'), againBtn = $('againBtn');
+      const errorCard = $('errorCard'), eDetail = $('eDetail'), eBtn = $('eBtn');
+
+      let selectedFiles = [];
+
+      function fmtSize(bytes) {
+        if (bytes < 1024) return bytes + 'B';
+        if (bytes < 1048576) return (bytes/1024).toFixed(1)+'KB';
+        return (bytes/1048576).toFixed(2)+'MB';
+      }
+
+      function renderFileList() {
+        if (selectedFiles.length === 0) {
+          fileList.innerHTML = '';
+          orderTip.style.display = 'none';
+          actionBtn.classList.remove('show');
+          return;
+        }
+        let html = '';
+        selectedFiles.forEach((f, i) => {
+          html += `<div class="fl-item">
+            <span class="fl-icon">📄</span>
+            <div class="fl-detail">
+              <div class="name">${f.name}</div>
+              <div class="size">${fmtSize(f.size)}</div>
+            </div>
+            <button class="del-btn" data-idx="${i}">✕</button>
+          </div>`;
+        });
+        fileList.innerHTML = html;
+        orderTip.style.display = 'block';
+        actionBtn.classList.add('show');
+        actionBtn.textContent = `📎 合并 ${selectedFiles.length} 个文件`;
+        // 删除按钮事件
+        fileList.querySelectorAll('.del-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.idx);
+            selectedFiles.splice(idx, 1);
+            renderFileList();
+          });
+        });
+      }
+
+      function pickFiles(files) {
+        for (const f of files) {
+          if (f.type !== 'application/pdf') { showError(`"${f.name}" 不是 PDF 文件`); continue; }
+          if (f.size > 200*1024*1024) { showError(`"${f.name}" 超过 200MB`); continue; }
+          if (selectedFiles.length >= 20) { showError('最多 20 个文件'); break; }
+          selectedFiles.push(f);
+        }
+        renderFileList();
+      }
+
+      uploadArea.addEventListener('click', () => fileInput.click());
+      selectBtn.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+      uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+      uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+      uploadArea.addEventListener('drop', e => {
+        e.preventDefault(); uploadArea.classList.remove('dragover');
+        if (e.dataTransfer.files.length) pickFiles(e.dataTransfer.files);
+      });
+      fileInput.addEventListener('change', () => { if (fileInput.files.length) { pickFiles(fileInput.files); fileInput.value = ''; } });
+
+      function showProg(txt, pct) { progressCard.classList.add('show'); pLabel.textContent = txt; pPercent.textContent = pct + '%'; pFill.style.width = pct + '%'; }
+      function showError(msg) { errorCard.classList.add('show'); eDetail.textContent = msg; progressCard.classList.remove('show'); resultCard.classList.remove('show'); }
+      function resetAll() {
+        selectedFiles = [];
+        fileInput.value = '';
+        fileList.innerHTML = '';
+        orderTip.style.display = 'none';
+        actionBtn.classList.remove('show');
+        resultCard.classList.remove('show');
+        errorCard.classList.remove('show');
+        progressCard.classList.remove('show');
+      }
+      againBtn.addEventListener('click', resetAll);
+      eBtn.addEventListener('click', resetAll);
+
+      actionBtn.addEventListener('click', async () => {
+        if (selectedFiles.length < 2) return;
+        actionBtn.disabled = true; actionBtn.textContent = '⏳ 合并中...';
+        showProg('正在上传文件...', 10);
+        const fd = new FormData();
+        selectedFiles.forEach(f => fd.append('pdfs', f));
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.upload.addEventListener('progress', e => { if (e.lengthComputable) showProg('正在上传...', Math.round((e.loaded/e.total)*60)); });
+          const resp = await new Promise((resolve, reject) => {
+            xhr.open('POST', '/api/merge'); xhr.timeout = 600000;
+            xhr.onload = () => { if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText)); else try { reject(new Error(JSON.parse(xhr.responseText).error || '服务器错误')); } catch(e) { reject(new Error('服务器错误 ('+xhr.status+')')); } };
+            xhr.onerror = () => reject(new Error('网络错误')); xhr.ontimeout = () => reject(new Error('上传超时'));
+            xhr.send(fd);
+          });
+          showProg('处理完成！', 100);
+          await new Promise(r => setTimeout(r, 300));
+          progressCard.classList.remove('show');
+          resultCard.classList.add('show');
+          rCount.textContent = resp.fileCount;
+          rPages.textContent = resp.pageCount || '-';
+          rSize.textContent = fmtSize(resp.mergedSize);
+          dBtn.href = resp.downloadUrl;
+        } catch (err) { showError(err.message || '合并失败'); }
+        finally { actionBtn.disabled = false; actionBtn.textContent = `📎 合并 ${selectedFiles.length} 个文件`; }
+      });
+    })();
+  </script>
+</body>
+</html>
